@@ -36,6 +36,12 @@
   .nuevo-card span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#888}
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
   .modal{width:520px;max-width:95vw;max-height:90vh;overflow-y:auto}
+  .libros-list{display:flex;flex-direction:column;gap:10px}
+  .libro-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1.5px solid #e3e6ec;border-radius:12px;background:var(--blue-light);text-decoration:none;color:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+  .libro-item:hover{border-color:var(--blue);background:#dcebfa}
+  .libro-item .icono{font-size:20px;flex-shrink:0}
+  .libro-item .nombre{font-weight:700;font-size:15px;color:var(--navy)}
+  .libro-item .flecha{margin-left:auto;color:var(--blue);font-size:16px}
 </style>
 </head>
 <body>
@@ -159,7 +165,7 @@ async function cambiarEquipo(){
 }
 function renderLibros(){
   document.getElementById('listaLibros').innerHTML = libros.length
-    ? libros.map(l=>`<div style="padding:10px 0;border-bottom:1px solid #f0f1f4"><a href="#" onclick="abrirLibro('${esc(l.id)}');return false" style="text-decoration:none;color:var(--blue);font-weight:600">${esc(l.nombre)}</a></div>`).join('')
+    ? '<div class="libros-list">' + libros.map(l=>`<a href="#" class="libro-item" onclick="abrirLibro('${esc(l.id)}');return false"><span class="icono">📘</span><span class="nombre">${esc(l.nombre)}</span><span class="flecha">›</span></a>`).join('') + '</div>'
     : '<div class="empty">Sin libros todavía para esta categoría.</div>';
 }
 async function crearLibro(){
