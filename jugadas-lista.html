@@ -48,8 +48,8 @@
 
   <div class="view active" id="viewLogin">
     <div class="card" style="max-width:380px;margin:30px auto">
-      <div class="card-title">Acceso de coaches</div><div class="card-sub">Entra con el correo que Wolverines dio de alta para ti.</div>
-      <div class="field"><label>Correo</label><input type="email" id="loginEmail" autocomplete="username"/></div>
+      <div class="card-title">Acceso de coaches</div><div class="card-sub">Mismo usuario y contraseña con los que entras a WeHunt.</div>
+      <div class="field"><label>Usuario</label><input type="text" id="loginEmail" autocomplete="username" placeholder="WOLVE01 o tu.usuario"/></div>
       <div class="field"><label>Contraseña</label><input type="password" id="loginPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"/></div>
       <button class="btn btn-primary" style="width:100%" id="btnLogin" onclick="login()">Iniciar sesión</button>
     </div>
@@ -113,14 +113,20 @@ function esCoachWeHunt(email){return !!email && email.toLowerCase().endsWith('@c
 async function init(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session)return;
+  // No cerrar la sesión aquí: es la misma de WeHunt (comparten storageKey),
+  // y una jugadora o visitante sin acceso no debe perder su sesión de WeHunt
+  // solo por pasar por esta página.
   if(esCoachWeHunt(session.user.email))await showDash(session.user);
-  else { await sb.auth.signOut(); showError('Esta cuenta no tiene acceso al editor de jugadas.'); }
+  else showError('Esta cuenta no tiene acceso al editor de jugadas.');
 }
 async function login(){
   const btn=document.getElementById('btnLogin');btn.disabled=true;btn.textContent='Verificando...';
-  const {data,error}=await sb.auth.signInWithPassword({email:document.getElementById('loginEmail').value.trim(),password:document.getElementById('loginPass').value});
+  // Mismo criterio que wehunt/index.html: el coach entra con su "usuario", no con un correo completo.
+  let correo=document.getElementById('loginEmail').value.trim().toLowerCase();
+  if(correo && !correo.includes('@'))correo+='@coaches.wolverines.mx';
+  const {data,error}=await sb.auth.signInWithPassword({email:correo,password:document.getElementById('loginPass').value});
   btn.disabled=false;btn.textContent='Iniciar sesión';
-  if(error){showError('Correo o contraseña incorrectos.');return;}
+  if(error){showError('Usuario o contraseña incorrectos.');return;}
   if(!esCoachWeHunt(data.user.email)){await sb.auth.signOut();showError('Esta cuenta no tiene acceso al editor de jugadas.');return;}
   await showDash(data.user);
 }
