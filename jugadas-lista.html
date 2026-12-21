@@ -107,14 +107,13 @@ function esc(s){const d=document.createElement('div');d.textContent=s==null?'':S
 function showError(m){const b=document.getElementById('errBox');b.textContent='⚠️ '+m;b.style.display='block';window.scrollTo({top:0,behavior:'smooth'});}
 function vista(id){['viewLogin','viewEquipos','viewLibro'].forEach(v=>document.getElementById(v).classList.toggle('active',v===id));}
 
-async function tienePermiso(userId){
-  const {data}=await sb.from('jugadas_coaches').select('user_id').eq('user_id',userId).maybeSingle();
-  return !!data;
-}
+// Mismo criterio que WeHunt: cualquier cuenta dada de alta como coach ahí
+// (correo @coaches.wolverines.mx) entra aquí también, sin alta aparte.
+function esCoachWeHunt(email){return !!email && email.toLowerCase().endsWith('@coaches.wolverines.mx');}
 async function init(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session)return;
-  if(await tienePermiso(session.user.id))await showDash(session.user);
+  if(esCoachWeHunt(session.user.email))await showDash(session.user);
   else { await sb.auth.signOut(); showError('Esta cuenta no tiene acceso al editor de jugadas.'); }
 }
 async function login(){
@@ -122,7 +121,7 @@ async function login(){
   const {data,error}=await sb.auth.signInWithPassword({email:document.getElementById('loginEmail').value.trim(),password:document.getElementById('loginPass').value});
   btn.disabled=false;btn.textContent='Iniciar sesión';
   if(error){showError('Correo o contraseña incorrectos.');return;}
-  if(!(await tienePermiso(data.user.id))){await sb.auth.signOut();showError('Esta cuenta no tiene acceso al editor de jugadas.');return;}
+  if(!esCoachWeHunt(data.user.email)){await sb.auth.signOut();showError('Esta cuenta no tiene acceso al editor de jugadas.');return;}
   await showDash(data.user);
 }
 async function logout(){await sb.auth.signOut();vista('viewLogin');document.getElementById('btnLogout').style.display='none';}
