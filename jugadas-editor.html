@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex"/>
+<title>Editor de jugada · Wolverines</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--navy:#16243F;--blue:#1E7BD4;--blue-light:#E6F1FB;--red:#A32D2D;--red-light:#FCEBEB}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1a1a1a;background:#f4f5f8;min-height:100vh}
+  .app{max-width:720px;margin:0 auto;padding:16px 14px 70px}
+  .topbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .topbar input{font-size:18px;font-weight:700;flex:1 1 180px;padding:6px 8px;border:1px solid #ddd;border-radius:8px}
+  .btn{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid #ddd;background:#fff;color:#444;font-family:inherit}
+  .btn.activo{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn-danger{color:var(--red);border-color:var(--red)}
+  .err-box{background:var(--red-light);border:1px solid var(--red);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:12px;display:none}
+  .tools{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .card{background:#fff;border:1px solid #e3e6ec;border-radius:14px;padding:16px;margin-bottom:14px}
+  #campo{display:flex;justify-content:center;margin-bottom:12px}
+  .barra-ruta{background:#1b2430;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .redondo{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer}
+  .redondo.activo{border-color:#fff;background:#3a4a60}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+  .field label{font-size:12px;font-weight:500;color:#555}
+  .field input,.field textarea{padding:8px 10px;border:1.5px solid #ddd;border-radius:8px;font-size:14px;width:100%;font-family:inherit}
+  .fila-jugador{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .punto{width:14px;height:14px;border-radius:50%;display:inline-block;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="btn" href="#" id="lnkVolver">← Libro de jugadas</a>
+  <div class="err-box" id="errBox"></div>
+  <div class="topbar" style="margin-top:10px">
+    <span id="numero" style="font-weight:700;opacity:.6"></span>
+    <input id="nombre"/>
+    <select id="tipo"><option value="ofensiva">Ofensiva</option><option value="defensiva">Defensiva</option></select>
+    <button class="btn btn-primary" id="btnGuardar" onclick="guardar()">Guardar</button>
+  </div>
+  <div class="tools">
+    <button class="btn" id="btnInfo" onclick="toggle('info')">ℹ️ Info</button>
+    <button class="btn" id="btnBloqueo" onclick="alternarBloqueo()">🔓 Editable</button>
+    <button class="btn" onclick="alternarFondo()">🏟️ Fondo</button>
+    <button class="btn" id="btnRutas" onclick="toggle('rutas')">📋 Rutas (0)</button>
+    <button class="btn" id="btnAnimar" onclick="animarJugada()">▶️ Animar</button>
+    <button class="btn" onclick="agregarJugador()">+ Jugador</button>
+  </div>
+
+  <div class="card" id="panelInfo" style="display:none">
+    <div class="field"><label>Notas de jugada</label><textarea id="notas" rows="3"></textarea></div>
+    <div id="notasPosicion"></div>
+    <div class="field" style="width:120px"><label>ID personalizado (máx. 4)</label><input id="idPersonalizado" maxlength="4"/></div>
+    <button class="btn btn-danger" onclick="eliminarJugada()">Eliminar jugada</button>
+  </div>
+
+  <div id="campo"></div>
+
+  <div class="barra-ruta" id="barraRuta" style="display:none">
+    <span class="punto" id="colorJugadorSel"></span>
+    <input id="labelJugadorSel" style="width:46px;padding:4px"/>
+    <button class="redondo" id="btnRecta" onclick="estiloRuta({curva:false})" title="Recta">↑</button>
+    <button class="redondo" id="btnCurva" onclick="estiloRuta({curva:true})" title="Curva">⌒</button>
+    <button class="redondo" id="btnFlecha" onclick="estiloRuta({final:'flecha'})" title="Termina en flecha">➝</button>
+    <button class="redondo" id="btnBloqueoRuta" onclick="estiloRuta({final:'bloqueo'})" title="Termina en bloqueo">⊤</button>
+    <button class="redondo" id="btnSinMarca" onclick="estiloRuta({final:'ninguno'})" title="Sin marca">⊘</button>
+    <button class="btn" onclick="reiniciarRuta()">🗑️ Ruta</button>
+    <button class="btn btn-danger" onclick="eliminarJugadorSeleccionado()">🚫 Jugador</button>
+    <button class="btn" style="margin-left:auto" onclick="cancelarRuta()">✕</button>
+    <button class="btn btn-primary" onclick="terminarRuta()" style="border-radius:50%;width:34px;height:34px;padding:0">✓</button>
+  </div>
+  <p id="avisoRuta" style="display:none;color:#666;font-size:13px;margin-bottom:12px">Haz clic en el campo para ir agregando los puntos de la ruta, y presiona ✓ cuando acabes.</p>
+
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Jugadores</h3>
+    <div id="listaJugadores" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+  </div>
+  <div class="card" id="panelRutas" style="display:none">
+    <h3 style="font-size:15px;margin-bottom:8px">Lista de rutas</h3>
+    <div id="listaRutas"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/konva@9/konva.min.js"></script>
+<script src="jugadas-canvas.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb = supabase.createClient('https://xaawoqyjavqcybafirri.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0');
+const COLORES=['#f28c28','#8e44ad','#16a085','#2980b9','#c0392b','#f1c40f','#7f8c8d'];
+const LETRAS=['X','Y','Z','C','Q','H','T','W'];
+const POSICIONES_NOTA=['Q','X','Y','Z','C'];
+const TIPOS_FINAL=['flecha','bloqueo','ninguno'];
+const ETIQUETA_FINAL={flecha:'➝ Flecha',bloqueo:'⊤ Bloqueo',ninguno:'⊘ Sin marca'};
+
+const params=new URLSearchParams(location.search);
+const itemId=params.get('item');
+let item=null, diagrama={jugadores:[],rutas:[]};
+let modoRuta=false, rutaEnProgreso=null, jugadorSeleccionadoId=null;
+let bloqueado=false, fondoClaro=false, animando=false, diagramaAnimado=null;
+let campo=null;
+
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function showError(m){const b=document.getElementById('errBox');b.textContent='⚠️ '+m;b.style.display='block';}
+function toggle(cual){
+  if(cual==='info'){const p=document.getElementById('panelInfo');p.style.display=p.style.display==='none'?'block':'none';}
+  if(cual==='rutas'){const p=document.getElementById('panelRutas');p.style.display=p.style.display==='none'?'block':'none';}
+}
+
+async function init(){
+  if(!itemId){showError('Falta el id de la jugada.');return;}
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){showError('Inicia sesión desde Jugadas.');return;}
+  const {data,error}=await sb.from('jugadas_items').select('*').eq('id',itemId).single();
+  if(error||!data){showError('No se encontró esa jugada.');return;}
+  item=data;
+  diagrama=item.diagrama&&item.diagrama.jugadores?item.diagrama:{jugadores:[],rutas:[]};
+  document.getElementById('lnkVolver').href='jugadas-lista.html?libro='+item.playbook_id;
+  document.getElementById('numero').textContent=item.numero+'.';
+  document.getElementById('nombre').value=item.nombre;
+  document.getElementById('tipo').value=item.tipo;
+  document.getElementById('notas').value=item.notas||'';
+  document.getElementById('idPersonalizado').value=item.id_personalizado||'';
+  renderNotasPosicion();
+  campo=JugadasCanvas.crearCampo(document.getElementById('campo'),{
+    escala:1,
+    onClickCampo:clickEnCampo,
+  });
+  redibujar();
+  renderJugadores();
+}
+
+function notasPosicion(){ return item.notas_posicion||{}; }
+function renderNotasPosicion(){
+  const np=notasPosicion();
+  document.getElementById('notasPosicion').innerHTML='<p style="font-weight:700;font-size:13px;margin-bottom:6px">Notas por posición</p>'+
+    POSICIONES_NOTA.map(pos=>`<div class="fila-jugador"><span style="width:20px;font-weight:700">${pos}</span><input data-pos="${pos}" value="${esc(np[pos]||'')}" style="flex:1;padding:6px 8px;border:1.5px solid #ddd;border-radius:8px" oninput="actualizarNotaPosicion('${pos}',this.value)"/></div>`).join('');
+}
+function actualizarNotaPosicion(pos,valor){ item.notas_posicion=Object.assign({},item.notas_posicion,{[pos]:valor}); }
+
+function redibujar(){
+  const base=(animando&&diagramaAnimado)?diagramaAnimado:diagrama;
+  JugadasCanvas.dibujar(campo, base, {
+    editable: !modoRuta && !bloqueado,
+    fondoClaro,
+    rutaEnProgreso,
+    jugadorSeleccionado: jugadorSeleccionadoId,
+    onMoverJugador: moverJugador,
+    onSeleccionarJugador: bloqueado ? null : seleccionarJugador,
+  });
+  document.getElementById('btnRutas').textContent='📋 Rutas ('+diagrama.rutas.length+')';
+}
+
+function agregarJugador(){
+  const usadas=new Set(diagrama.jugadores.map(j=>j.label));
+  const letra=LETRAS.find(l=>!usadas.has(l))||('J'+(diagrama.jugadores.length+1));
+  const color=COLORES[diagrama.jugadores.length%COLORES.length];
+  diagrama.jugadores.push({id:crypto.randomUUID(),x:200,y:340,label:letra,color});
+  redibujar();renderJugadores();
+}
+function moverJugador(id,x,y){
+  const j=diagrama.jugadores.find(j=>j.id===id);
+  if(j){j.x=x;j.y=y;}
+}
+function eliminarJugador(id){
+  diagrama.jugadores=diagrama.jugadores.filter(j=>j.id!==id);
+  diagrama.rutas=diagrama.rutas.filter(r=>r.jugadorId!==id);
+}
+function renombrarJugador(id,label){
+  const j=diagrama.jugadores.find(j=>j.id===id);
+  if(j)j.label=label;
+  redibujar();
+}
+
+function iniciarRutaParaJugador(jugadorId){
+  const jugador=diagrama.jugadores.find(j=>j.id===jugadorId);
+  if(!jugador)return;
+  const existente=diagrama.rutas.find(r=>r.jugadorId===jugadorId);
+  modoRuta=true;jugadorSeleccionadoId=jugadorId;
+  rutaEnProgreso=existente?Object.assign({},existente):{jugadorId,color:jugador.color,puntos:[[jugador.x,jugador.y]],curva:false,final:'flecha'};
+  mostrarBarraRuta();
+}
+function confirmarRutaActual(){
+  if(!rutaEnProgreso)return;
+  diagrama.rutas=diagrama.rutas.filter(r=>r.jugadorId!==rutaEnProgreso.jugadorId);
+  if(rutaEnProgreso.puntos.length>=2)diagrama.rutas.push(rutaEnProgreso);
+}
+function seleccionarJugador(id){
+  if(modoRuta){
+    if(id===(rutaEnProgreso&&rutaEnProgreso.jugadorId))return;
+    confirmarRutaActual();
+  }
+  iniciarRutaParaJugador(id);
+  redibujar();renderRutas();
+}
+function clickEnCampo(x,y){
+  if(rutaEnProgreso){rutaEnProgreso.puntos.push([x,y]);redibujar();return;}
+  jugadorSeleccionadoId=null;redibujar();
+}
+function reiniciarRuta(){
+  if(!rutaEnProgreso)return;
+  const jugador=diagrama.jugadores.find(j=>j.id===rutaEnProgreso.jugadorId);
+  rutaEnProgreso.puntos=jugador?[[jugador.x,jugador.y]]:rutaEnProgreso.puntos.slice(0,1);
+  redibujar();
+}
+function estiloRuta(cambios){
+  if(!rutaEnProgreso)return;
+  Object.assign(rutaEnProgreso,cambios);
+  actualizarBotonesEstilo();
+  redibujar();
+}
+function terminarRuta(){
+  confirmarRutaActual();
+  modoRuta=false;rutaEnProgreso=null;jugadorSeleccionadoId=null;
+  ocultarBarraRuta();redibujar();renderRutas();
+}
+function cancelarRuta(){
+  modoRuta=false;rutaEnProgreso=null;jugadorSeleccionadoId=null;
+  ocultarBarraRuta();redibujar();
+}
+function eliminarJugadorSeleccionado(){
+  if(!jugadorSeleccionadoId)return;
+  eliminarJugador(jugadorSeleccionadoId);
+  cancelarRuta();renderJugadores();
+}
+function mostrarBarraRuta(){
+  const jugador=diagrama.jugadores.find(j=>j.id===jugadorSeleccionadoId);
+  if(!jugador)return;
+  document.getElementById('barraRuta').style.display='flex';
+  document.getElementById('avisoRuta').style.display='none';
+  document.getElementById('colorJugadorSel').style.background=jugador.color;
+  const input=document.getElementById('labelJugadorSel');
+  input.value=jugador.label;
+  input.oninput=()=>renombrarJugador(jugador.id,input.value);
+  actualizarBotonesEstilo();
+}
+function ocultarBarraRuta(){document.getElementById('barraRuta').style.display='none';document.getElementById('avisoRuta').style.display='none';}
+function actualizarBotonesEstilo(){
+  if(!rutaEnProgreso)return;
+  document.getElementById('btnRecta').classList.toggle('activo',!rutaEnProgreso.curva);
+  document.getElementById('btnCurva').classList.toggle('activo',!!rutaEnProgreso.curva);
+  document.getElementById('btnFlecha').classList.toggle('activo',!rutaEnProgreso.final||rutaEnProgreso.final==='flecha');
+  document.getElementById('btnBloqueoRuta').classList.toggle('activo',rutaEnProgreso.final==='bloqueo');
+  document.getElementById('btnSinMarca').classList.toggle('activo',rutaEnProgreso.final==='ninguno');
+}
+
+function alternarBloqueo(){
+  bloqueado=!bloqueado;
+  document.getElementById('btnBloqueo').textContent=bloqueado?'🔒 Bloqueada':'🔓 Editable';
+  document.getElementById('btnBloqueo').classList.toggle('activo',bloqueado);
+  redibujar();
+}
+function alternarFondo(){fondoClaro=!fondoClaro;redibujar();}
+
+function animarJugada(){
+  if(animando||diagrama.rutas.length===0)return;
+  animando=true;
+  JugadasCanvas.animar(diagrama,(d,t)=>{diagramaAnimado=d;redibujar();if(t>=1){animando=false;diagramaAnimado=null;}});
+}
+
+function renderJugadores(){
+  document.getElementById('listaJugadores').innerHTML=diagrama.jugadores.map(j=>`
+    <div class="fila-jugador">
+      <span class="punto" style="background:${j.color}"></span>
+      <input value="${esc(j.label)}" style="width:46px;padding:4px" ${bloqueado?'disabled':''} oninput="renombrarJugador('${j.id}',this.value)"/>
+      <button class="btn ${jugadorSeleccionadoId===j.id?'activo':''}" ${bloqueado?'disabled':''} onclick="seleccionarJugador('${j.id}')">Seleccionar</button>
+    </div>`).join('') || '<p style="color:#aaa;font-size:13px">Agrega jugadores al campo.</p>';
+}
+function renderRutas(){
+  document.getElementById('listaRutas').innerHTML=diagrama.rutas.map((r,i)=>{
+    const jugador=diagrama.jugadores.find(j=>j.id===r.jugadorId);
+    return `<div class="fila-jugador">
+      <span class="punto" style="background:${r.color}"></span>
+      <span style="flex:1">${esc(jugador?jugador.label:'—')}</span>
+      <button class="btn" onclick="alternarCurvaRuta(${i})">${r.curva?'Curva':'Recta'}</button>
+      <button class="btn" onclick="alternarFinalRuta(${i})">${ETIQUETA_FINAL[r.final||'flecha']}</button>
+      <button class="btn btn-danger" onclick="eliminarRuta(${i})">✕</button>
+    </div>`;
+  }).join('') || '<p style="color:#aaa;font-size:13px">Sin rutas todavía.</p>';
+}
+function alternarCurvaRuta(i){diagrama.rutas[i].curva=!diagrama.rutas[i].curva;redibujar();renderRutas();}
+function alternarFinalRuta(i){
+  const actual=TIPOS_FINAL.indexOf(diagrama.rutas[i].final||'flecha');
+  diagrama.rutas[i].final=TIPOS_FINAL[(actual+1)%TIPOS_FINAL.length];
+  redibujar();renderRutas();
+}
+function eliminarRuta(i){diagrama.rutas.splice(i,1);redibujar();renderRutas();}
+
+async function guardar(){
+  const btn=document.getElementById('btnGuardar');btn.disabled=true;btn.textContent='Guardando…';
+  const {error}=await sb.from('jugadas_items').update({
+    nombre:document.getElementById('nombre').value,
+    tipo:document.getElementById('tipo').value,
+    notas:document.getElementById('notas').value.trim()||null,
+    notas_posicion:item.notas_posicion||{},
+    id_personalizado:document.getElementById('idPersonalizado').value.trim().slice(0,4)||null,
+    diagrama,
+  }).eq('id',itemId);
+  btn.disabled=false;btn.textContent='Guardar';
+  if(error){showError('No se pudo guardar: '+error.message);return;}
+  showError('');document.getElementById('errBox').style.display='none';
+}
+async function eliminarJugada(){
+  if(!confirm('¿Eliminar esta jugada de forma permanente?'))return;
+  const {error}=await sb.from('jugadas_items').delete().eq('id',itemId);
+  if(error){showError('No se pudo eliminar: '+error.message);return;}
+  window.location.href='jugadas-lista.html?libro='+item.playbook_id;
+}
+
+init();
+</script>
+</body>
+</html>
