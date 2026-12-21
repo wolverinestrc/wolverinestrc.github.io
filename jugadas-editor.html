@@ -87,7 +87,8 @@
 <script src="jugadas-canvas.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const sb = supabase.createClient('https://xaawoqyjavqcybafirri.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0');
+// Mismo storageKey que wehunt/coach_hub.html y jugadas-lista.html: comparte la sesión del coach.
+const sb = supabase.createClient('https://xaawoqyjavqcybafirri.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0', { auth: { storageKey: 'wolverines-coach-auth', persistSession: true, autoRefreshToken: true } });
 const COLORES=['#f28c28','#8e44ad','#16a085','#2980b9','#c0392b','#f1c40f','#7f8c8d'];
 const LETRAS=['X','Y','Z','C','Q','H','T','W'];
 const POSICIONES_NOTA=['Q','X','Y','Z','C'];
