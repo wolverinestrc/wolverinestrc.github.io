@@ -29,6 +29,11 @@
   .jug b{display:block;font-size:16px}.jug span{font-size:13px;color:var(--suave)}
   .nota{font-size:13px;color:var(--suave);line-height:1.5}
   [hidden]{display:none!important}
+  .enapp main{padding-top:16px}
+  .fila{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--linea);font-size:14px}
+  .fila:first-of-type{border-top:0}.fila small{display:block;color:var(--suave);font-size:12px}
+  .total{font-size:28px;font-weight:700;margin:4px 0 8px}.vencido{color:#a32d2d}.alcorriente{color:#175e31}
+  .desglose{font-size:14px;line-height:1.7;margin:4px 0 14px}
 </style>
 </head>
 <body>
@@ -61,6 +66,16 @@
   <section id="vInicio" hidden>
     <div id="admin"></div>
     <div id="jugadores"></div>
+    <div id="saldos"></div>
+    <form id="vPago" class="card" hidden>
+      <p class="nota" id="pTitulo" style="margin-bottom:12px"></p>
+      <label id="pCampoPeriodo">¿Qué vas a pagar?<select id="pPeriodo"></select></label>
+      <label id="pCampoMonto">Monto a abonar<input id="pMonto" type="number" inputmode="decimal" step="0.01"></label>
+      <label>Forma de pago<select id="pMeses"></select></label>
+      <div class="desglose" id="pDesglose"></div>
+      <button id="bPagar">Pagar con Mercado Pago</button>
+      <button type="button" class="liga" id="bCancelarPago">Cancelar</button>
+    </form>
     <form id="vLigar" class="card" hidden>
       <p class="nota" style="margin-bottom:14px">No encontramos jugadores con este correo. Escribe el nombre completo de tu hija o hijo y administración lo revisa.</p>
       <label>Nombre completo del jugador<input id="hijo" minlength="3" maxlength="120" required></label>
@@ -126,6 +141,81 @@ $('vNueva').onsubmit=async e=>{e.preventDefault();
   avisar('Contraseña actualizada.',true);await inicio();
 };
 
+// ── Saldo y pagos ──
+const API_PAGOS='https://wolverines-payments.wolverinestrc.workers.dev';
+const PAGOS={agosto:['Inscripción','2026-08-15'],septiembre:['Pago 2','2026-09-15'],octubre:['Pago 3','2026-10-15'],noviembre:['Pago 4','2026-11-01'],diciembre:['Pago 5','2026-11-15']};
+const dinero=n=>'$'+Number(n).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+const fecha=f=>new Date(f+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+let CFG=null,SALDOS=[],PAGO=null;
+
+async function cargarSaldos(){
+  const c=$('saldos');c.innerHTML='';$('vPago').hidden=true;
+  const {data,error}=await nube.rpc('app_saldos');
+  if(error){c.innerHTML='<div class="card nota">No pudimos cargar tu saldo.</div>';return;}
+  SALDOS=data;
+  if(!data.length)return;
+  if(!CFG){const r=await nube.rpc('public_mp_config');CFG=r.data||null;}
+  const hoy=new Date().toLocaleDateString('en-CA');
+  c.innerHTML='<h2>Saldo</h2>'+data.map(j=>{
+    const cuotas=(j.cuotas||[]).filter(x=>Number(x.saldo)>0),pedidos=j.pedidos||[];
+    const total=[...cuotas,...pedidos].reduce((s,x)=>s+Number(x.saldo),0);
+    const filas=cuotas.map(x=>{const [n,v]=PAGOS[x.periodo];return `<div class="fila"><span>${n}<small class="${v<hoy?'vencido':''}">${v<hoy?'Venció':'Vence'} ${fecha(v)}</small></span><b>${dinero(x.saldo)}</b></div>`;}).join('')
+      +pedidos.map(x=>`<div class="fila"><span>Pedido de tienda</span><b>${dinero(x.saldo)}</b></div>`).join('');
+    return `<div class="card"><p class="nota">${esc(j.nombre)}</p>`+(total?`<p class="total">${dinero(total)}</p>${filas}`:'<p class="total alcorriente">Al corriente</p>')
+      +(CFG&&cuotas.length?`<button data-pagar="${j.jugador_id}" style="margin-top:12px">Pagar mensualidad</button>`:'')
+      +(CFG?pedidos.map(x=>`<button class="sec" data-pagar="${j.jugador_id}" data-pedido="${x.pedido_id}" style="margin-top:8px">Pagar pedido ${dinero(x.saldo)}</button>`).join(''):'')+'</div>';
+  }).join('');
+  c.querySelectorAll('[data-pagar]').forEach(b=>b.onclick=()=>abrirPago(b.dataset.pagar,b.dataset.pedido||null));
+}
+
+function abrirPago(id,pedido){
+  const j=SALDOS.find(x=>x.jugador_id===id);if(!j)return;
+  PAGO={id,pedido};
+  $('pTitulo').textContent=(pedido?'Pedido de tienda · ':'Mensualidad · ')+j.nombre;
+  $('pCampoPeriodo').hidden=$('pCampoMonto').hidden=!!pedido;
+  $('pPeriodo').innerHTML=(j.cuotas||[]).filter(x=>Number(x.saldo)>0).map(x=>`<option value="${x.periodo}" data-saldo="${x.saldo}">${PAGOS[x.periodo][0]} — ${dinero(x.saldo)}</option>`).join('');
+  $('pMeses').innerHTML='<option value="1">De contado</option>'+(CFG.msi||[]).map(o=>`<option value="${o.meses}">${o.meses} meses sin intereses (crédito)</option>`).join('');
+  cambiaPeriodo();
+  $('vPago').hidden=false;$('vPago').scrollIntoView({behavior:'smooth'});
+}
+function cambiaPeriodo(){
+  const j=SALDOS.find(x=>x.jugador_id===PAGO.id);
+  PAGO.saldo=PAGO.pedido?Number(j.pedidos.find(x=>x.pedido_id===PAGO.pedido).saldo):Number($('pPeriodo').selectedOptions[0].dataset.saldo);
+  PAGO.min=PAGO.pedido?PAGO.saldo:Math.min(Number(CFG.min),PAGO.saldo);
+  $('pMonto').value=PAGO.saldo;
+  cotizar();
+}
+function montoValido(){const m=Math.round(Number(PAGO.pedido?PAGO.saldo:$('pMonto').value)*100)/100;return m>=PAGO.min&&m<=PAGO.saldo?m:null;}
+// Misma fórmula que mp_cotizar en la base; el cobro real lo calcula el servidor.
+function cotizar(){
+  const m=montoValido(),meses=Number($('pMeses').value);
+  $('bPagar').disabled=m===null;
+  if(m===null){$('pDesglose').textContent='El monto debe estar entre '+dinero(PAGO.min)+' y '+dinero(PAGO.saldo)+'.';return;}
+  const iva=1+CFG.iva/100,extra=meses===3?(CFG.msi.find(x=>x.meses===3)||{extra:0}).extra:0;
+  const total=Math.ceil((m+CFG.fijo*iva)/(1-(CFG.pct+extra)/100*iva)*100)/100;
+  $('pDesglose').innerHTML=`Abono a tu saldo: <b>${dinero(m)}</b><br>Comisión de Mercado Pago: <b>${dinero(Math.round((total-m)*100)/100)}</b><br>Total a pagar: <b>${dinero(total)}</b>`;
+}
+$('pPeriodo').onchange=cambiaPeriodo;$('pMonto').oninput=cotizar;$('pMeses').onchange=cotizar;
+$('bCancelarPago').onclick=()=>{$('vPago').hidden=true;};
+$('vPago').onsubmit=e=>{e.preventDefault();ocupado($('bPagar'),async()=>{
+  const m=montoValido();if(m===null)return;
+  const {data:{session}}=await nube.auth.getSession();
+  if(!session){ver('vEntrar');return;}
+  const r=await fetch(API_PAGOS+'/mp/crear-pago',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+    body:JSON.stringify({origen:'app',jugador_id:PAGO.id,tipo:PAGO.pedido?'pedido':'cuota',periodo:PAGO.pedido?null:$('pPeriodo').value,pedido_id:PAGO.pedido,neto:PAGO.pedido?null:m,meses:Number($('pMeses').value)})});
+  const d=await r.json();
+  if(!r.ok||!d.init_point){avisar(d.error||'No se pudo iniciar el pago.');return;}
+  location.href=d.init_point;
+});};
+
+function avisoDePago(){
+  const e=new URLSearchParams(location.search).get('mp');if(!e)return;
+  history.replaceState(null,'',location.pathname);
+  if(e==='ok')avisar('Mercado Pago recibió tu pago. En unos minutos se refleja en tu saldo.',true);
+  else if(e==='pendiente')avisar('Tu pago quedó pendiente de confirmación.',true);
+  else avisar('El pago no se completó. Puedes intentarlo de nuevo.');
+}
+
 async function inicio(){
   const {data:{session}}=await nube.auth.getSession();
   if(!session){ver('vEntrar');return;}
@@ -138,7 +228,8 @@ async function inicio(){
   }).join('');
   $('vLigar').hidden=data.admin||data.jugadores.length>0||data.pendiente;
   if(data.pendiente)avisar('Tu solicitud está en revisión.',true);
-  await panelAdmin(data.admin);
+  await Promise.all([panelAdmin(data.admin),cargarSaldos()]);
+  avisoDePago();
 }
 
 async function panelAdmin(es){
@@ -146,7 +237,7 @@ async function panelAdmin(es){
   const [s,j]=await Promise.all([nube.rpc('app_solicitudes_pendientes'),nube.rpc('app_jugadores_para_ligar')]);
   if(s.error||j.error){avisar('No se pudo cargar la administración.');return;}
   const opciones='<option value="">Elige al jugador</option>'+j.data.map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${esc(x.categoria)}</option>`).join('');
-  c.innerHTML='<h2>Cuentas por aprobar</h2>'+(s.data.length?'':'<div class="card nota">No hay solicitudes pendientes.</div>')+
+  c.innerHTML='<a class="boton" href="/temporada2026/admin_temporada.html">Abrir panel de administración</a><h2>Cuentas por aprobar</h2>'+(s.data.length?'':'<div class="card nota">No hay solicitudes pendientes.</div>')+
     s.data.map(x=>`<div class="card" data-id="${x.id}"><p class="nota" style="margin-bottom:10px"><b>${esc(x.nombre_hijo)}</b><br>${esc(x.correo)}</p><select aria-label="Jugador">${opciones}</select><div style="display:flex;gap:8px;margin-top:10px"><button data-ok>Aprobar</button><button class="sec" data-no>Rechazar</button></div></div>`).join('');
   c.querySelectorAll('[data-id]').forEach(card=>{
     const resolver=async jugador=>{
@@ -167,6 +258,7 @@ $('vLigar').onsubmit=async e=>{e.preventDefault();
 $('bSalir').onclick=async()=>{await nube.auth.signOut();avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
 
 nube.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ver('vNueva'),0);});
+if(window.Capacitor)document.documentElement.classList.add('enapp');
 if(!location.hash.includes('type=recovery'))inicio();else ver('vNueva');
 </script>
 </body>

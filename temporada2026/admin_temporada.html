@@ -691,9 +691,21 @@ table.lt td{padding:12px 14px;font-size:13px;color:var(--text);border-top:1px so
 <script>
 const SUPABASE_URL = 'https://xaawoqyjavqcybafirri.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Misma sesión que la app: un admin con cuenta entra sin la contraseña compartida.
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'wolverines-app-auth' } });
 let PWD = '';
 const PAYMENTS_API = 'https://wolverines-payments.wolverinestrc.workers.dev';
+
+async function sesionJwt() { const { data } = await sb.auth.getSession(); return data.session ? data.session.access_token : null; }
+// Con cuenta (sin PWD), los servicios fuera de la base reciben la sesión.
+const fetchOriginal = window.fetch.bind(window);
+window.fetch = async function (url, opciones) {
+  if (!PWD && typeof url === 'string' && (url.indexOf(PAYMENTS_API) === 0 || url.indexOf('/functions/v1/send-email') > -1)) {
+    const jwt = await sesionJwt();
+    if (jwt) opciones = Object.assign({}, opciones, { headers: Object.assign({}, opciones && opciones.headers, { Authorization: 'Bearer ' + jwt }) });
+  }
+  return fetchOriginal(url, opciones);
+};
 
 const ITEM_KEY_TO_DB = { 'Jersey': 'jersey', 'Banderas': 'banderas', 'Jersey Blanco': 'playera_blanca' };
 const ESTADO_UNI_TO_DB = { 'No comprado': 'no_comprado', 'Pendiente': 'pendiente', 'Pagado': 'pagado' };
@@ -828,13 +840,25 @@ async function login() {
   }
 }
 function logout() {
+  if (!PWD && window.ADMIN_CON_CUENTA) { location.href = '/app/'; return; }
   PWD = ''; clearPwd();
   document.getElementById('main').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('pwd').value = '';
 }
 
-(async () => { const p = savedPwd(); if (p && await verifyPwd(p)) { PWD = p; showMain(); } else { clearPwd(); } })();
+(async () => {
+  if (await sesionJwt()) {
+    const { data } = await sb.rpc('app_es_admin');
+    if (data === true && await verifyPwd('')) {
+      window.ADMIN_CON_CUENTA = true;
+      const salir = document.querySelector('.logout-btn');
+      if (salir) salir.textContent = '← Volver';
+      showMain(); return;
+    }
+  }
+  const p = savedPwd(); if (p && await verifyPwd(p)) { PWD = p; showMain(); } else { clearPwd(); }
+})();
 
 // ── LOAD ──
 async function loadData() {
@@ -3440,6 +3464,6 @@ function renderEsquemas() {
 }
 </script>
 <script src="/docs-privados.js"></script>
-<script>window.docCredencial = async function(){ return { pwd: PWD }; };</script>
+<script>window.docCredencial = async function(){ return { pwd: PWD, jwt: PWD ? null : await sesionJwt() }; };</script>
 </body>
 </html>
