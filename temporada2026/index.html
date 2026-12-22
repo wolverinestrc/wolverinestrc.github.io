@@ -801,13 +801,15 @@ async function handleFile(input, key) {
   try {
     bar.style.width = '30%';
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-    const path = `${registrationId}/${key}.${ext}`;
+    // La foto es pública (credencial y rosters); acta, CURP y seguro van a la carpeta privada.
+    const bucket = key === 'foto' ? DOCS_BUCKET : 'documentos-privados';
+    const path = `${registrationId}/${key}-${Date.now()}.${ext.replace(/[^a-z0-9]/g, '') || 'jpg'}`;
 
-    const { error: upErr } = await sb.storage.from(DOCS_BUCKET).upload(path, file, { upsert: true });
+    const { error: upErr } = await sb.storage.from(bucket).upload(path, file);
     if (upErr) throw upErr;
     bar.style.width = '80%';
 
-    const { data: pub } = sb.storage.from(DOCS_BUCKET).getPublicUrl(path);
+    const { data: pub } = sb.storage.from(bucket).getPublicUrl(path);
     const url = pub.publicUrl;
 
     state.uploads[key] = url;
@@ -817,7 +819,7 @@ async function handleFile(input, key) {
     const img = document.getElementById(`img-${key}`);
     const name = document.getElementById(`name-${key}`);
     prev.style.display = 'block';
-    if (file.type.startsWith('image/')) img.src = url;
+    if (file.type.startsWith('image/')) img.src = URL.createObjectURL(file);
     else { img.style.display = 'none'; }
     name.textContent = file.name;
     setTimeout(() => { upProg.style.display = 'none'; }, 500);

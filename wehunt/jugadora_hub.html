@@ -407,9 +407,9 @@ async function crearLesion() {
     var archivo = document.getElementById('ls-receta').files[0];
     if (archivo) {
       var path = 'lesiones/' + Date.now() + '-' + archivo.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
-      var { error: upErr } = await sbAuth.storage.from('jugador-documentos').upload(path, archivo);
+      var { error: upErr } = await sbAuth.storage.from('documentos-privados').upload(path, archivo);
       if (upErr) throw upErr;
-      recetaUrl = sbAuth.storage.from('jugador-documentos').getPublicUrl(path).data.publicUrl;
+      recetaUrl = sbAuth.storage.from('documentos-privados').getPublicUrl(path).data.publicUrl;
     }
     var { error } = await sbAuth.from('lesiones').insert({
       jugador_id: miJugadorId, fecha_inicio: inicio,
@@ -560,5 +560,7 @@ function salir() {
   cargarEsquemas();
 })();
 </script>
+<script src="/docs-privados.js"></script>
+<script>window.docCredencial = async function(){ var s = (await sbAuth.auth.getSession()).data.session; return { jwt: s && s.access_token }; };</script>
 </body>
 </html>

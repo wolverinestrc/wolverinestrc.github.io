@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex"/>
+<title>Wolverines</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--azul:#235498;--marino:#01195a;--oro:#FFCB05;--fondo:#f2f4f8;--linea:#dfe4ee;--texto:#14181f;--suave:#5d6675}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--fondo);color:var(--texto);min-height:100vh}
+  main{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+  header{background:var(--azul);color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:16px;border-bottom:4px solid var(--oro)}
+  header h1{font-size:24px}header p{font-size:13px;color:#d5e2f5;margin-top:4px;word-break:break-all}
+  h2{font-size:13px;color:var(--suave);margin:20px 2px 8px}
+  .card{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:18px;margin-bottom:12px}
+  label{display:block;font-size:13px;color:var(--suave);margin-bottom:12px}
+  input,select{display:block;width:100%;margin-top:5px;padding:12px;font-size:16px;font-family:inherit;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--texto)}
+  input:focus,select:focus{outline:2px solid var(--azul);outline-offset:1px}
+  button,.boton{display:block;width:100%;padding:13px;font:600 15px inherit;font-family:inherit;border-radius:10px;border:1.5px solid var(--azul);background:var(--azul);color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+  button.sec,.boton.sec{background:#fff;color:var(--azul)}
+  button:disabled{opacity:.6}
+  .liga{background:none;border:0;color:var(--azul);font-size:14px;padding:12px 4px;width:100%}
+  .msg{border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;margin-bottom:12px;background:#fdecec;color:#8a1f1f;border:1px solid #e7b4b4}
+  .msg.ok{background:#eaf6ee;color:#175e31;border-color:#b3dcc0}
+  .jug{display:flex;gap:14px;align-items:center}
+  .foto{width:56px;height:56px;border-radius:50%;border:2.5px solid var(--oro);background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex-shrink:0}
+  .foto img{width:100%;height:100%;object-fit:cover}
+  .jug b{display:block;font-size:16px}.jug span{font-size:13px;color:var(--suave)}
+  .nota{font-size:13px;color:var(--suave);line-height:1.5}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Wolverines</h1><p id="quien">Academia de flag football</p></header>
+  <div id="msg" class="msg" role="alert" hidden></div>
+
+  <form id="vEntrar" class="card">
+    <label>Correo o usuario<input id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
+    <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
+    <button id="bEntrar">Entrar</button>
+    <button type="button" class="liga" data-ir="vCrear">Crear mi cuenta</button>
+    <button type="button" class="liga" id="bOlvide">Olvidé mi contraseña</button>
+    <p class="nota">Papás y adultos entran con su correo. Coaches y jugadoras que ya tienen usuario entran con ese usuario.</p>
+  </form>
+
+  <form id="vCrear" class="card" hidden>
+    <p class="nota" style="margin-bottom:14px">Usa el mismo correo con el que inscribiste a tus hijos: así aparecen solos.</p>
+    <label>Correo<input id="nCorreo" type="email" autocomplete="username" required></label>
+    <label>Contraseña (mínimo 8)<input id="nClave" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button id="bCrear">Crear cuenta</button>
+    <button type="button" class="liga" data-ir="vEntrar">Ya tengo cuenta</button>
+  </form>
+
+  <form id="vNueva" class="card" hidden>
+    <label>Contraseña nueva (mínimo 8)<input id="rClave" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button>Guardar contraseña</button>
+  </form>
+
+  <section id="vInicio" hidden>
+    <div id="admin"></div>
+    <div id="jugadores"></div>
+    <form id="vLigar" class="card" hidden>
+      <p class="nota" style="margin-bottom:14px">No encontramos jugadores con este correo. Escribe el nombre completo de tu hija o hijo y administración lo revisa.</p>
+      <label>Nombre completo del jugador<input id="hijo" minlength="3" maxlength="120" required></label>
+      <button>Enviar solicitud</button>
+    </form>
+    <h2>Sesión</h2>
+    <button class="sec" id="bSalir">Cerrar sesión</button>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
+const nube=supabase.createClient(URL_SB,ANON,{auth:{storageKey:'wolverines-app-auth'}});
+const $=id=>document.getElementById(id);
+const esc=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML.replace(/"/g,'&quot;');};
+const VISTAS=['vEntrar','vCrear','vNueva','vInicio'];
+function ver(v){VISTAS.forEach(x=>$(x).hidden=x!==v);}
+function avisar(t,ok){const m=$('msg');m.textContent=t||'';m.className='msg'+(ok?' ok':'');m.hidden=!t;if(t)scrollTo(0,0);}
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{avisar('');ver(b.dataset.ir);});
+async function ocupado(boton,fn){boton.disabled=true;try{await fn();}catch(e){avisar('Sin conexión. Inténtalo de nuevo.');}finally{boton.disabled=false;}}
+
+// Coaches y jugadoras con usuario siguen usando su portal actual (WeHunt).
+async function entrarPortal(usuario,clave){
+  for(const [dominio,llave,destino] of [['coaches','wolverines-coach-auth','/wehunt/coach_hub.html'],['jugadoras','wolverines-jugadora-auth','/wehunt/jugadora_hub.html']]){
+    const c=supabase.createClient(URL_SB,ANON,{auth:{storageKey:llave}});
+    const {error}=await c.auth.signInWithPassword({email:usuario+'@'+dominio+'.wolverines.mx',password:clave});
+    if(!error){location.href=destino;return true;}
+  }
+  return false;
+}
+
+$('vEntrar').onsubmit=e=>{e.preventDefault();ocupado($('bEntrar'),async()=>{
+  avisar('');
+  const u=$('usuario').value.trim().toLowerCase(),p=$('clave').value;
+  if(!u.includes('@')){if(!await entrarPortal(u,p))avisar('Usuario o contraseña incorrectos.');return;}
+  const {error}=await nube.auth.signInWithPassword({email:u,password:p});
+  if(error){avisar(/confirm/i.test(error.message)?'Falta confirmar tu correo. Busca el mensaje que te enviamos.':'Correo o contraseña incorrectos.');return;}
+  await inicio();
+});};
+
+$('vCrear').onsubmit=e=>{e.preventDefault();ocupado($('bCrear'),async()=>{
+  const email=$('nCorreo').value.trim().toLowerCase();
+  if(/@(coaches|jugadoras)\.wolverines\.mx$/.test(email)){avisar('Usa tu correo personal.');return;}
+  const {error}=await nube.auth.signUp({email,password:$('nClave').value,options:{emailRedirectTo:location.origin+'/app/'}});
+  if(error){avisar('No se pudo crear la cuenta: '+error.message);return;}
+  ver('vEntrar');$('usuario').value=email;
+  avisar('Te enviamos un correo para confirmar tu cuenta. Confírmalo y luego entra aquí.',true);
+});};
+
+$('bOlvide').onclick=()=>ocupado($('bOlvide'),async()=>{
+  const email=$('usuario').value.trim().toLowerCase();
+  if(!email.includes('@')){avisar('Escribe tu correo arriba. Si entras con usuario, pide la contraseña a tu coach.');return;}
+  const {error}=await nube.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/app/'});
+  if(error)avisar('No se pudo enviar el correo. Inténtalo más tarde.');
+  else avisar('Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.',true);
+});
+
+$('vNueva').onsubmit=async e=>{e.preventDefault();
+  const {error}=await nube.auth.updateUser({password:$('rClave').value});
+  if(error){avisar('No se pudo guardar: '+error.message);return;}
+  avisar('Contraseña actualizada.',true);await inicio();
+};
+
+async function inicio(){
+  const {data:{session}}=await nube.auth.getSession();
+  if(!session){ver('vEntrar');return;}
+  ver('vInicio');$('quien').textContent=session.user.email;
+  const {data,error}=await nube.rpc('app_mi_acceso');
+  if(error){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');return;}
+  $('jugadores').innerHTML=(data.jugadores.length?'<h2>Mis jugadores</h2>':'')+data.jugadores.map(j=>{
+    const ini=esc((j.nombre||'?')[0]+(j.apellidos||'')[0]);
+    return `<div class="card jug"><div class="foto">${j.foto?`<img src="${esc(j.foto)}" alt="">`:ini}</div><div><b>${esc(j.nombre+' '+j.apellidos)}</b><span>${esc(j.categoria)}${j.numero!=null?' · #'+esc(j.numero):''}</span></div></div>`;
+  }).join('');
+  $('vLigar').hidden=data.admin||data.jugadores.length>0||data.pendiente;
+  if(data.pendiente)avisar('Tu solicitud está en revisión.',true);
+  await panelAdmin(data.admin);
+}
+
+async function panelAdmin(es){
+  const c=$('admin');c.innerHTML='';if(!es)return;
+  const [s,j]=await Promise.all([nube.rpc('app_solicitudes_pendientes'),nube.rpc('app_jugadores_para_ligar')]);
+  if(s.error||j.error){avisar('No se pudo cargar la administración.');return;}
+  const opciones='<option value="">Elige al jugador</option>'+j.data.map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${esc(x.categoria)}</option>`).join('');
+  c.innerHTML='<h2>Cuentas por aprobar</h2>'+(s.data.length?'':'<div class="card nota">No hay solicitudes pendientes.</div>')+
+    s.data.map(x=>`<div class="card" data-id="${x.id}"><p class="nota" style="margin-bottom:10px"><b>${esc(x.nombre_hijo)}</b><br>${esc(x.correo)}</p><select aria-label="Jugador">${opciones}</select><div style="display:flex;gap:8px;margin-top:10px"><button data-ok>Aprobar</button><button class="sec" data-no>Rechazar</button></div></div>`).join('');
+  c.querySelectorAll('[data-id]').forEach(card=>{
+    const resolver=async jugador=>{
+      const {error}=await nube.rpc('app_resolver_solicitud',{p_id:card.dataset.id,p_jugador:jugador});
+      if(error){avisar('No se pudo guardar.');return;}
+      await panelAdmin(true);
+    };
+    card.querySelector('[data-ok]').onclick=()=>{const v=card.querySelector('select').value;v?resolver(v):avisar('Elige al jugador antes de aprobar.');};
+    card.querySelector('[data-no]').onclick=()=>resolver(null);
+  });
+}
+
+$('vLigar').onsubmit=async e=>{e.preventDefault();
+  const {error}=await nube.rpc('app_solicitar_vinculo',{p_nombre:$('hijo').value});
+  if(error){avisar('No se pudo enviar la solicitud.');return;}
+  await inicio();
+};
+$('bSalir').onclick=async()=>{await nube.auth.signOut();avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
+
+nube.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ver('vNueva'),0);});
+if(!location.hash.includes('type=recovery'))inicio();else ver('vNueva');
+</script>
+</body>
+</html>

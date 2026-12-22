@@ -1079,5 +1079,7 @@ function salir() {
   asistenciaPollInterval = setInterval(cargarAsistenciaHoy, 10000);
 })();
 </script>
+<script src="/docs-privados.js"></script>
+<script>window.docCredencial = async function(){ var s = (await sbCoach.auth.getSession()).data.session; return { jwt: s && s.access_token }; };</script>
 </body>
 </html>

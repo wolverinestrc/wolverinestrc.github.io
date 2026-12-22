@@ -1291,5 +1291,7 @@ let modoVistaPrevia = false;
 
 if (!modoVistaPrevia) intentarSesionGuardada();
 </script>
+<script src="/docs-privados.js"></script>
+<script>window.docCredencial = async function(){ return { token: localStorage.getItem(WOLVE_SESSION_KEY) }; };</script>
 </body>
 </html>
