@@ -1106,7 +1106,7 @@ async function togglePago(mes, id) {
       pagosHistorial.unshift({ id: 'local-' + Date.now(), jugador_id: id, jugador_nombre: jugadorNombre, periodo: mes.toLowerCase(), monto: monto, fecha_pago: fecha });
       if (rec.fields['Email']) {
         var periodoLabel = (PAGOS_INFO[mes] || {}).label || mes;
-        sb.functions.invoke('send-email', { body: { tipo: 'pago', to: rec.fields['Email'], data: {
+        sb.functions.invoke('send-email', { body: { tipo: 'pago', pwd: PWD, to: rec.fields['Email'], data: {
           nombre: jugadorNombre, periodo: periodoLabel, estado: siguiente, monto: monto, fecha: fecha
         } } }).catch(function() {});
       }
@@ -1943,7 +1943,7 @@ async function sendCredencialEmail(id) {
   var f = rec.fields;
   if (!f['Email']) { alert('❌ Este jugador no tiene correo registrado. Agrégalo en "Editar" primero.'); return; }
   try {
-    var { error } = await sb.functions.invoke('send-email', { body: { tipo: 'credencial', to: f['Email'], data: {
+    var { error } = await sb.functions.invoke('send-email', { body: { tipo: 'credencial', pwd: PWD, to: f['Email'], data: {
       nombre: (f['Nombre']||'') + ' ' + (f['Apellidos']||''), id: id
     } } });
     if (error) throw error;
@@ -1961,7 +1961,7 @@ async function sendCredencialesATodos() {
   for (const rec of conEmail) {
     var f = rec.fields;
     try {
-      var { error } = await sb.functions.invoke('send-email', { body: { tipo: 'credencial', to: f['Email'], data: {
+      var { error } = await sb.functions.invoke('send-email', { body: { tipo: 'credencial', pwd: PWD, to: f['Email'], data: {
         nombre: (f['Nombre']||'') + ' ' + (f['Apellidos']||''), id: rec.id
       } } });
       if (error) throw error;
@@ -2641,6 +2641,7 @@ async function enviarAviso() {
         headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
         body: JSON.stringify({
           tipo: 'aviso',
+          pwd: PWD,
           to: d.email,
           data: { nombre: d.nombre, asunto: asunto, mensaje: mensaje, categorias_label: r.categorias.join(', ') }
         })
