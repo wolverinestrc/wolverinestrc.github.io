@@ -1,0 +1,32 @@
+/* Orden del panel: mismos colores y menú que la app */
+:root{--navy:#011e50;--navy2:#0a2a66;--blue:#235498;--blue-dk:#1b4279}
+header{border-bottom:4px solid #f5b50a;padding:14px 28px}
+.hdr-logo{width:auto;height:38px;border-radius:0;background:none;padding:0}
+#main .wrap{max-width:1360px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+#main .wrap>*{grid-column:2}
+#main .wrap>.tabs-row{grid-column:1;grid-row:1/span 40;position:sticky;top:16px;flex-direction:column;flex-wrap:nowrap;gap:2px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px;margin:0}
+.tabs-row .tab-btn{border:0;box-shadow:none;text-align:left;width:100%}
+.tabs-row .tab-btn:hover{background:var(--blue-lt)}
+.tabs-row .tab-btn.active{background:var(--navy);color:#fff}
+.tabs-row .grupo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--gray-lt);padding:14px 18px 4px}
+#section-resumen .vencido{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:20px}
+#section-resumen .vencido strong{display:block;font-size:34px;font-weight:900;color:var(--red)}
+#section-resumen .vencido span{font-size:13px;color:var(--gray)}
+#section-resumen .columnas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+#section-resumen h3{font-size:13px;color:var(--gray);margin-bottom:8px}
+.caja{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.fila{display:flex;justify-content:space-between;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--border);padding:16px 20px;font:600 14px 'Montserrat',sans-serif;color:var(--text);cursor:pointer;text-align:left}
+.fila:last-child{border-bottom:0}
+.fila:hover{background:var(--blue-lt)}
+#cats .caja{margin:0 0 8px}
+#cats .atras{background:none;border:0;color:var(--blue);font:700 13px 'Montserrat',sans-serif;cursor:pointer;padding:4px 0 12px}
+@media(max-width:800px){
+  header{padding:12px 16px}
+  .hdr-left{flex-wrap:wrap;gap:6px 12px}
+  .hdr-logo{height:30px}
+  #main .wrap{display:block;padding:16px 12px 40px}
+  #main .wrap>.tabs-row{position:static;flex-direction:row;overflow-x:auto;margin-bottom:16px;padding:6px}
+  .tabs-row .tab-btn{width:auto;white-space:nowrap}
+  .tabs-row .grupo{display:none}
+}
+@media print{#main .wrap{display:block}}
