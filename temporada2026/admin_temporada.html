@@ -1872,8 +1872,10 @@ function buildCredCard(id, nombreCompleto, fotoUrl, dobFmt, esCoach) {
         '<div class="cred-scan-label">ESCANEA</div>' +
       '</div>' +
     '</div>' +
-    '<button class="print-btn" style="border-radius:0" onclick="downloadCredPNG(\'' + nombreCompleto.replace(/'/g,'') + '\')">📥 Descargar PNG</button>' +
-    '<button class="print-btn" onclick="window.print()">🖨️ Imprimir</button>' +
+    // En la app no sirven descargar ni imprimir; en iPhone se ofrece Wallet (solo jugadores).
+    (!esCoach && /iPhone|iPad/.test(navigator.userAgent) ? '<button class="print-btn" id="bWalletAdmin" style="border-radius:0;background:#000" onclick="walletAdmin(\'' + id + '\', this)">Agregar a Apple Wallet</button>' : '') +
+    (window.Capacitor ? '' : '<button class="print-btn" style="border-radius:0" onclick="downloadCredPNG(\'' + nombreCompleto.replace(/'/g,'') + '\')">📥 Descargar PNG</button>' +
+    '<button class="print-btn" onclick="window.print()">🖨️ Imprimir</button>') +
     '<div style="text-align:center;padding:12px"><button class="modal-close" onclick="closeModal(\'cred-modal\')">Cerrar</button></div>';
 
   document.getElementById('cred-modal').classList.add('open');
@@ -1890,6 +1892,15 @@ function buildCredCard(id, nombreCompleto, fotoUrl, dobFmt, esCoach) {
       });
     }
   }, 200);
+}
+
+async function walletAdmin(id, boton) {
+  boton.disabled = true;
+  // Requiere haber entrado con cuenta (no con la contraseña compartida).
+  const { data, error } = await sb.functions.invoke('credencial-wallet', { body: { id: id } });
+  boton.disabled = false;
+  if (error || !data || !data.url) { alert('No se pudo crear la credencial de Wallet. Entra con tu cuenta e intenta de nuevo.'); return; }
+  window.open(data.url, '_blank');
 }
 
 function coverCropDataUrl(src, size) {
