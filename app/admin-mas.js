@@ -6,8 +6,11 @@
   const SB = 'https://xaawoqyjavqcybafirri.supabase.co';
   const LISTAS = {
     coaches: 'admin_list_coaches', staff: 'admin_list_staff_avisos', rosters: 'admin_list_rosters',
-    miembros: 'admin_list_roster_miembros', rcoaches: 'admin_list_roster_coaches', juegos: 'admin_list_juegos', esquemas: 'admin_list_esquemas',
+    accesos: 'app_admin_accesos', miembros: 'admin_list_roster_miembros', rcoaches: 'admin_list_roster_coaches', juegos: 'admin_list_juegos', esquemas: 'admin_list_esquemas',
   };
+
+  // Las funciones app_ reconocen al admin por su sesión y no llevan contraseña.
+  const leer = k => rpc(LISTAS[k], LISTAS[k].startsWith('app_') ? undefined : P);
 
   // Carga lo que la pantalla necesita la primera vez que se abre.
   function con(claves, pintar) {
@@ -16,7 +19,7 @@
       if (!faltan.length) return pintar(e, D);
       if (!e.cargando) {
         e.cargando = true;
-        Promise.all(faltan.map(async k => { D[k] = await rpc(LISTAS[k], P); }))
+        Promise.all(faltan.map(async k => { D[k] = await leer(k); }))
           .then(() => { e.cargando = false; A.pinta(); })
           .catch(() => alert('No se pudo cargar. Toca Regresar e inténtalo de nuevo.'));
       }
@@ -30,7 +33,7 @@
     try {
       await fn();
       const D = A.datos();
-      for (const k of releer || []) D[k] = await rpc(LISTAS[k], P);
+      for (const k of releer || []) D[k] = await leer(k);
       A.pinta();
     } catch (x) {
       alert('No se pudo: ' + (x.message || x));
@@ -93,6 +96,55 @@
     al(raiz, 'borrar', b => {
       if (!confirm(`¿Eliminar a ${completo(c)}? No se puede deshacer.`)) return;
       hacer(b, async () => { await cambio('admin_delete_coach', { p_id: c.id }); A.volver(); }, ['coaches', 'rcoaches']);
+    });
+  };
+
+  // ── Accesos de jugadoras ──
+  const jugDe = (D, a) => D.jug.find(j => j.id === a.jugador_id) || {};
+  const estado = a => a.usado ? 'Activada' : a.enviado ? 'Código enviado' : 'Sin enviar';
+  VISTAS['Accesos de jugadoras'] = con(['accesos'], (e, D) => {
+    const porEnviar = D.accesos.filter(a => !a.usado && !a.enviado && jugDe(D, a).email).length;
+    return `<div class="ag"><strong>${D.accesos.filter(a => a.usado).length} de ${D.accesos.length}</strong><span>ya activaron su portal</span></div>` +
+      (porEnviar ? boton('enviarCod', `Enviar código a ${porEnviar} papás`) : '') +
+      caja(D.accesos.map(a => fila(esc(nombre(jugDe(D, a))), esc(corta(jugDe(D, a).categoria)), estado(a), abrir('Acceso', 'Acceso', { id: a.jugador_id }), a.usado ? 'bien' : '')));
+  });
+  async function mandarCodigo(j, a) {
+    const mensaje = `Para que ${j.nombre} tenga su portal de jugadora:\n\n1. Entra a wolverines.mx/app y toca "Soy jugadora y tengo un código".\n2. Escribe este código: ${a.codigo}\n3. Elige su usuario y contraseña. No necesita correo.\n\nEl código es personal y sirve una sola vez.`;
+    const r = await servicio(SB + '/functions/v1/send-email', { tipo: 'aviso', pwd: '', to: j.email, data: { nombre: j.tutor || 'Papá/Mamá', asunto: `Código de acceso de ${j.nombre}`, mensaje, categorias_label: corta(j.categoria) } });
+    if (!r.ok) throw new Error('no se envió');
+    await cambio2('app_admin_codigo_enviado', { p_jugador: j.id });
+  }
+  async function cambio2(f, a) { const { error } = await nube.rpc(f, a); if (error) throw error; }
+  MONTAR['Accesos de jugadoras'] = raiz => {
+    enlazar(raiz);
+    al(raiz, 'enviarCod', async b => {
+      const D = A.datos(), lista = D.accesos.filter(a => !a.usado && !a.enviado && jugDe(D, a).email);
+      if (!confirm(`¿Enviar por correo el código a los papás de ${lista.length} jugadoras?`)) return;
+      b.disabled = true;
+      const fallos = [];
+      for (const [i, a] of lista.entries()) {
+        b.textContent = `Enviando ${i + 1} de ${lista.length}…`;
+        try { await mandarCodigo(jugDe(D, a), a); } catch (x) { fallos.push(jugDe(D, a).nombre); }
+      }
+      D.accesos = await leer('accesos');
+      A.pinta();
+      alert(`Enviados: ${lista.length - fallos.length}.` + (fallos.length ? ' Fallaron: ' + fallos.join(', ') : ''));
+    });
+  };
+  VISTAS.Acceso = con(['accesos'], (e, D) => {
+    const a = D.accesos.find(x => x.jugador_id === e.id);
+    if (!a) return caja([]);
+    const j = jugDe(D, a);
+    return `<div class="ag"><strong>${esc(a.codigo)}</strong><span>${esc(nombre(j))} · ${estado(a)}${a.usuario ? ' · usuario ' + esc(a.usuario) : ''}${a.correo ? ' · ' + esc(a.correo) : ''}</span></div>` +
+      (a.usado ? '' : boton('uno', `Enviar a ${esc(j.email || 'sin correo')}`, '', j.email ? '' : 'disabled')) + boton('otro', 'Generar otro código', 'sec');
+  });
+  MONTAR.Acceso = (raiz, e) => {
+    const D = A.datos(), a = D.accesos?.find(x => x.jugador_id === e.id);
+    if (!a) return;
+    al(raiz, 'uno', b => { if (confirm('¿Enviar el código por correo?')) hacer(b, async () => { await mandarCodigo(jugDe(D, a), a); alert('Enviado.'); }, ['accesos']); });
+    al(raiz, 'otro', b => {
+      if (!confirm(a.usado ? '¿Generar otro código? La cuenta que ya está ligada perderá el acceso.' : '¿Generar otro código? El anterior deja de servir.')) return;
+      hacer(b, () => cambio2('app_codigo_jugadora', { p_jugador: e.id, p_nuevo: true }), ['accesos']);
     });
   };
 

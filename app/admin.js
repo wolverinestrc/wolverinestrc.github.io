@@ -109,7 +109,8 @@
     },
 
     'Más'() {
-      return caja(['Coaches', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
+      return caja(['Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
+        '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"')]) +
         caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
         caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);
     },
@@ -175,6 +176,7 @@
     q('[data-tab]').forEach(b => b.onclick = () => { pila = [{ v: b.dataset.tab }]; pinta(); });
     q('[data-docs]').forEach(b => b.onclick = () => { pila = [{ v: 'Jugadores', modo: 'Sin documentos' }]; pinta(); });
     q('[data-ver]').forEach(b => b.onclick = () => ir(b.dataset.ver));
+    q('[data-como]').forEach(b => b.onclick = () => ir('Elegir', { rol: b.dataset.como, titulo: 'Ver como' }));
     q('[data-volver]').forEach(b => b.onclick = () => { pila.pop(); pinta(); });
     q('[data-recargar]').forEach(b => b.onclick = async () => { b.disabled = true; try { await cargar(); pinta(); } catch (x) { alert('No se pudo actualizar.'); b.disabled = false; } });
     q('[data-chip]').forEach(b => b.onclick = () => { e.modo = b.dataset.chip; e.cat = null; pinta(); });

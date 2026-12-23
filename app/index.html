@@ -47,7 +47,7 @@
   body.entrada form button:not(.liga){background:#FFCB05;border-color:#FFCB05;color:#011e50}
   .marcas{display:none}.marcas .w{width:150px;display:block;margin:0 auto 18px}.marcas .n{width:240px}
 </style>
-<link rel="stylesheet" href="/app/admin.css?v=2">
+<link rel="stylesheet" href="/app/admin.css?v=3">
 </head>
 <body>
 <main>
@@ -59,7 +59,8 @@
     <label>Correo o usuario<input id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
     <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
     <button id="bEntrar">Entrar</button>
-    <button type="button" class="liga" data-ir="vCrear">Crear mi cuenta</button>
+    <button type="button" class="liga" data-ir="vCrear">Crear mi cuenta (papás)</button>
+    <button type="button" class="liga" data-ir="vJugadora">Soy jugadora y tengo un código</button>
     <button type="button" class="liga" id="bOlvide">Olvidé mi contraseña</button>
     <p class="nota">Papás y adultos entran con su correo. Coaches y jugadoras que ya tienen usuario entran con ese usuario.</p>
   </form>
@@ -69,6 +70,16 @@
     <label>Correo<input id="nCorreo" type="email" autocomplete="username" required></label>
     <label>Contraseña (mínimo 8)<input id="nClave" type="password" autocomplete="new-password" minlength="8" required></label>
     <button id="bCrear">Crear cuenta</button>
+    <button type="button" class="liga" data-ir="vEntrar">Ya tengo cuenta</button>
+  </form>
+
+  <form id="vJugadora" class="card" hidden>
+    <p class="nota" style="margin-bottom:14px">Pide tu código a tus papás. Lo ven en la app, en Más.</p>
+    <label>Código<input id="jCodigo" autocapitalize="characters" autocorrect="off" maxlength="8" required></label>
+    <label>Elige tu usuario<input id="jUsuario" autocomplete="username" autocapitalize="none" autocorrect="off" minlength="3" maxlength="30" placeholder="Sin espacios ni acentos" required></label>
+    <label>Contraseña (mínimo 6)<input id="jClave" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Tu correo (opcional)<input id="jCorreo" type="email" autocapitalize="none"></label>
+    <button id="bJugadora">Activar mi portal</button>
     <button type="button" class="liga" data-ir="vEntrar">Ya tengo cuenta</button>
   </form>
 
@@ -107,8 +118,9 @@
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
 <script src="/jugadas-canvas.js"></script>
 <script src="/docs-privados.js"></script>
-<script src="/app/admin.js?v=2"></script>
-<script src="/app/admin-mas.js?v=2"></script>
+<script src="/app/admin.js?v=4"></script>
+<script src="/app/admin-mas.js?v=3"></script>
+<script src="/app/vistas.js?v=4"></script>
 <script>
 const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
@@ -117,14 +129,21 @@ const nube=supabase.createClient(URL_SB,ANON,{auth:{storageKey:'wolverines-app-a
 window.docCredencial=async()=>({jwt:(await nube.auth.getSession()).data.session?.access_token});
 const $=id=>document.getElementById(id);
 const esc=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML.replace(/"/g,'&quot;');};
-const VISTAS=['vEntrar','vCrear','vNueva','vInicio'];
+const VISTAS=['vEntrar','vCrear','vJugadora','vNueva','vInicio'];
 function ver(v){VISTAS.forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('entrada',v!=='vInicio');}
-function avisar(t,ok){const m=$('msg');m.textContent=t||'';m.className='msg'+(ok?' ok':'');m.hidden=!t;if(t)scrollTo(0,0);}
+function avisar(t,ok){const m=$('msg');m.textContent=t||'';m.className='msg'+(ok?' ok':'');m.hidden=!t;if(t)scrollTo(0,0);if(t&&$('adm')&&!$('adm').hidden)alert(t);}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{avisar('');ver(b.dataset.ir);});
 async function ocupado(boton,fn){boton.disabled=true;try{await fn();}catch(e){avisar('Sin conexión. Inténtalo de nuevo.');}finally{boton.disabled=false;}}
 
 // Coaches y jugadoras con usuario siguen usando su portal actual (WeHunt).
 async function entrarPortal(usuario,clave){
+  // Jugadora de U14 en adelante: entra a la app. Las demás siguen en su portal.
+  const r=await nube.auth.signInWithPassword({email:usuario+'@jugadoras.wolverines.mx',password:clave});
+  if(!r.error){
+    const {data}=await nube.rpc('app_mi_jugadora');
+    if(data){await inicio();return true;}
+    await nube.auth.signOut();
+  }
   for(const [dominio,llave,destino] of [['coaches','wolverines-coach-auth','/wehunt/coach_hub.html'],['jugadoras','wolverines-jugadora-auth','/wehunt/jugadora_hub.html']]){
     const c=supabase.createClient(URL_SB,ANON,{auth:{storageKey:llave}});
     const {error}=await c.auth.signInWithPassword({email:usuario+'@'+dominio+'.wolverines.mx',password:clave});
@@ -151,9 +170,19 @@ $('vCrear').onsubmit=e=>{e.preventDefault();ocupado($('bCrear'),async()=>{
   avisar('Te enviamos un correo para confirmar tu cuenta. Confírmalo y luego entra aquí.',true);
 });};
 
+$('vJugadora').onsubmit=e=>{e.preventDefault();ocupado($('bJugadora'),async()=>{
+  avisar('');
+  const usuario=$('jUsuario').value.trim().toLowerCase(),password=$('jClave').value;
+  const {data,error}=await nube.functions.invoke('activar-jugadora',{body:{codigo:$('jCodigo').value,usuario,password,correo:$('jCorreo').value}});
+  if(error||!data?.ok){avisar(data?.error||'No se pudo crear el acceso. Inténtalo de nuevo.');return;}
+  const r=await nube.auth.signInWithPassword({email:data.email,password});
+  if(r.error){ver('vEntrar');$('usuario').value=usuario;avisar('Tu acceso quedó creado. Entra con tu usuario.',true);return;}
+  $('vJugadora').reset();await inicio();
+});};
+
 $('bOlvide').onclick=()=>ocupado($('bOlvide'),async()=>{
   const email=$('usuario').value.trim().toLowerCase();
-  if(!email.includes('@')){avisar('Escribe tu correo arriba. Si entras con usuario, pide la contraseña a tu coach.');return;}
+  if(!email.includes('@')){avisar('Escribe tu correo arriba. Si eres jugadora, pide a tus papás un código nuevo y toca Soy jugadora.');return;}
   const {error}=await nube.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/app/'});
   if(error)avisar('No se pudo enviar el correo. Inténtalo más tarde.');
   else avisar('Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.',true);
@@ -285,6 +314,10 @@ async function cargarJugadas(){
 async function inicio(){
   const {data:{session}}=await nube.auth.getSession();
   if(!session){ver('vEntrar');return;}
+  if(session.user.email.endsWith('@jugadoras.wolverines.mx')){
+    const {data:yo}=await nube.rpc('app_mi_jugadora');
+    if(yo){try{await vistaCuenta('jugadora',[yo]);}catch(e){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');}return;}
+  }
   ver('vInicio');$('quien').textContent=session.user.email;
   const {data,error}=await nube.rpc('app_mi_acceso');
   if(error){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');return;}
@@ -299,6 +332,12 @@ async function inicio(){
     try{await vistaAdmin(data,session.user.email);}
     catch(e){avisar('No se pudo cargar la administración. Cierra la app y vuelve a abrirla.');}
   }
+  if(!data.admin&&data.jugadores.length){
+    // Familia: vista nueva. Si fallara, queda la pantalla sencilla de siempre.
+    await cargarSaldos();
+    try{await vistaCuenta('papas',data.jugadores.map(j=>j.id));avisoDePago();return;}
+    catch(e){}
+  }
   await Promise.all([cargarSaldos(),cargarAsistencia(),cargarJugadas()]);
   avisoDePago();
 }
@@ -308,7 +347,7 @@ $('vLigar').onsubmit=async e=>{e.preventDefault();
   if(error){avisar('No se pudo enviar la solicitud.');return;}
   await inicio();
 };
-$('bSalir').onclick=async()=>{await nube.auth.signOut();cerrarAdmin();['jugadores','saldos','asistencia','jugadas'].forEach(x=>$(x).innerHTML='');avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
+$('bSalir').onclick=async()=>{await nube.auth.signOut();cerrarVista();cerrarAdmin();['jugadores','saldos','asistencia','jugadas'].forEach(x=>$(x).innerHTML='');avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
 
 nube.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ver('vNueva'),0);});
 if(window.Capacitor)document.documentElement.classList.add('enapp');
