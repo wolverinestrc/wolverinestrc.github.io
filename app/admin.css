@@ -29,3 +29,8 @@
 #adm .anada{padding:14px 0;color:#5d6675;font-size:14px}
 #adm .persona{display:flex;gap:14px;align-items:center}
 #adm .persona b{display:block;font-size:17px}
+#adm textarea{display:block;width:100%;margin-top:5px;padding:12px;font:16px inherit;border:1.5px solid #dfe4ee;border-radius:10px}
+#adm .marcar{display:inline-flex;align-items:center;gap:8px;margin:0 16px 12px 0;font-size:15px;color:#14181f}
+#adm .marcar input{width:20px;height:20px;margin:0}
+#adm .quitar{width:auto;background:none;border:0;color:#b42318;padding:6px;font-size:13px}
+#adm .ab.sec.peligro{color:#b42318;border-color:#b42318}

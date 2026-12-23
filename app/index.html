@@ -108,6 +108,7 @@
 <script src="/jugadas-canvas.js"></script>
 <script src="/docs-privados.js"></script>
 <script src="/app/admin.js"></script>
+<script src="/app/admin-mas.js"></script>
 <script>
 const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
@@ -246,7 +247,7 @@ function verCredencial(j){
     <div style="max-width:340px;margin:14px auto 0"><button id="bWallet" style="background:#000;border-color:#000">Agregar a Apple Wallet</button><p id="errWallet" class="nota" style="color:#fff;text-align:center;margin-top:8px"></p><button class="liga" style="color:#fff" id="bCerrar">Cerrar</button></div>`;
   c.hidden=false;
   if(window.QRCode)new QRCode($('qr'),{text:j.id,width:160,height:160});
-  $('bWallet').hidden=!/iPhone|iPad/.test(navigator.userAgent);
+  $('bWallet').hidden=j.sinWallet||!/iPhone|iPad/.test(navigator.userAgent);
   $('bCerrar').onclick=()=>{c.hidden=true;c.innerHTML='';};
   $('bWallet').onclick=()=>ocupado($('bWallet'),async()=>{
     const {data,error}=await nube.functions.invoke('credencial-wallet',{body:{id:j.id}});

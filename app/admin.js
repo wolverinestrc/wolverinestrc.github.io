@@ -45,7 +45,7 @@
     const [jug, ped, pagos, sol] = await Promise.all([
       rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'),
     ]);
-    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), ped, pagos, sol };
+    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), bajas: jug.filter(j => j.baja), ped, pagos, sol };
   }
 
   // ── Pantallas ──
@@ -54,7 +54,8 @@
     Cobranza: 'M3 6h18v12H3zM3 10h18', Tienda: 'M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0', 'Más': 'M5 12h.01M12 12h.01M19 12h.01',
   };
   const TABS = Object.keys(ICONO);
-  let pila = [{ v: 'Resumen' }];
+  let pila = [{ v: 'Resumen' }], ultima = null;
+  const MONTAR = {};
   const actual = () => pila[pila.length - 1];
   const ir = (v, extra) => { pila.push(Object.assign({ v }, extra)); pinta(); };
 
@@ -75,7 +76,7 @@
           fila('Pedidos por entregar', `${entregar.length}`, null, 'data-tab="Tienda"'),
           fila('Documentos faltantes', `${sinDocs.length} jugadores`, null, 'data-docs="1"'),
           fila('Cuentas por aprobar', `${D.sol.length}`, null, 'data-ver="Cuentas"'),
-        ]) + '<h2>Acciones</h2>' + caja([fila('Publicar aviso', '', null, 'data-panel="avisos"')]);
+        ]) + '<h2>Acciones</h2>' + caja([fila('Publicar aviso', '', null, 'data-ver="Avisos"')]);
     },
 
     Jugadores(e) {
@@ -108,8 +109,8 @@
     },
 
     'Más'() {
-      const panel = [['Coaches', 'coaches'], ['Avisos', 'avisos'], ['Rosters', 'rosters'], ['Juegos', 'juegos'], ['Bajas', 'bajas'], ['Esquemas', 'esquemas'], ['Panel completo', 'jugadores']];
-      return caja(panel.map(([t, k]) => fila(t, '', null, `data-panel="${k}"`))) +
+      return caja(['Coaches', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
+        caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
         caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);
     },
 
@@ -164,7 +165,8 @@
 
   function pinta() {
     const e = actual(), raiz = $('adm');
-    const tab = pila[0].v, titulo = e.v === 'Ficha' ? 'Jugador' : e.v === 'Cuentas' ? 'Cuentas por aprobar' : e.v;
+    const alto = raiz.querySelector('section')?.scrollTop || 0;
+    const tab = TABS.includes(pila[0].v) ? pila[0].v : 'Más', titulo = e.titulo || (e.v === 'Ficha' ? 'Jugador' : e.v === 'Cuentas' ? 'Cuentas por aprobar' : e.v);
     raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${titulo}</b>${pila.length > 1 ? '<button type="button" data-volver>‹ Regresar</button>' : '<button type="button" data-recargar>Actualizar</button>'}</div></header>
       <section>${VISTAS[e.v](e)}</section>
       <nav>${TABS.map(t => `<button type="button" class="${t === tab ? 'on' : ''}" data-tab="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
@@ -201,8 +203,14 @@
       $('aBuscar').oninput = ev => { e.q = ev.target.value; listaJugadores(e); };
       listaJugadores(e);
     } else enlazarJugadores(raiz);
-    raiz.querySelector('section').scrollTop = 0;
+    if (MONTAR[e.v]) MONTAR[e.v](raiz, e);
+    // Al repintar la misma pantalla se conserva el lugar.
+    raiz.querySelector('section').scrollTop = e === ultima ? alto : 0;
+    ultima = e;
   }
+
+  // Para admin-mas.js (secciones de "Más").
+  window.ADM = { VISTAS, MONTAR, fila, caja, chips, nombre, corta, rpc, ir, pinta, deuda, CATS, datos: () => D, volver: () => { if (pila.length > 1) pila.pop(); } };
 
   // Cambia entre la vista de admin y la de familia (si el admin también tiene hijos).
   function mostrar(admin) {
