@@ -122,9 +122,9 @@
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
 <script src="/jugadas-canvas.js"></script>
 <script src="/docs-privados.js"></script>
-<script src="/app/admin.js?v=6"></script>
-<script src="/app/admin-mas.js?v=3"></script>
-<script src="/app/vistas.js?v=5"></script>
+<script src="/app/admin.js?v=7"></script>
+<script src="/app/admin-mas.js?v=4"></script>
+<script src="/app/vistas.js?v=6"></script>
 <script src="/app/coach.js?v=2"></script>
 <script>
 const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
@@ -203,7 +203,7 @@ $('vNueva').onsubmit=async e=>{e.preventDefault();
 
 // ── Saldo y pagos ──
 const API_PAGOS='https://wolverines-payments.wolverinestrc.workers.dev';
-const PAGOS={agosto:['Inscripción','2026-08-15'],septiembre:['Pago 2','2026-09-15'],octubre:['Pago 3','2026-10-15'],noviembre:['Pago 4','2026-11-01'],diciembre:['Pago 5','2026-11-15']};
+const PAGOS={agosto:['Inscripción','2026-08-15'],septiembre:['Pago 2','2026-09-15'],octubre:['Pago 3','2026-10-15'],noviembre:['Pago 4','2026-11-01'],diciembre:['Pago 5','2026-11-15'],enero:['Inscripción 2027','2027-01-11'],febrero:['Feb 2027','2027-02-15'],marzo:['Mar 2027','2027-03-15'],abril:['Abr 2027','2027-04-15'],mayo:['May 2027','2027-05-15']};
 const dinero=n=>'$'+Number(n).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
 const fecha=f=>new Date(f+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'});
 let CFG=null,SALDOS=[],PAGO=null;

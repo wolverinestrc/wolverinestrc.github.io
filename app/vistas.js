@@ -54,7 +54,9 @@
       const { data } = await nube.rpc('app_codigo_jugadora', { p_jugador: id }); // falla en quien no es jugadora
       if (data?.codigo) codigos[id] = data;
     }));
-    S = { real, rol, datos, codigos, hijos: datos.map(d => d.jugador), tab: 'Inicio', hijo: hijo || 0, sub: null };
+    let conf = null;
+    if (real && rol === 'papas') conf = (await nube.rpc('app_confirmacion')).data || null; // si falla, no se muestra la tarjeta
+    S = { real, rol, conf, datos, codigos, hijos: datos.map(d => d.jugador), tab: 'Inicio', hijo: hijo || 0, sub: null };
     pintar();
   }
 
@@ -120,13 +122,40 @@
     return `<div class="credencial"><b>WOLVERINES</b><div class="foto">${j.foto_url ? `<img src="${esc(j.foto_url)}" alt="">` : ini}</div><b style="font-size:20px">${esc(nombre(j))}</b><small>CATEGORÍA</small>${esc(j.categoria)}${j.numero_jugador != null ? `<small>NÚMERO</small>#${esc(j.numero_jugador)}` : ''}<div class="qr" id="vcQr"></div></div>`;
   }
 
+  // ── Confirmar temporada 2027 ──
+  const anios = c => String(c || '').replace(/(20\d\d)-(20\d\d)/, (_, a, b) => `${+a + 1}-${+b + 1}`);
+  function confirmacion() {
+    const c = S.conf;
+    if (!c || !c.hijos.length) return '';
+    const debe = Number(c.adeudo);
+    return titulo('Temporada Primavera 2027') +
+      (debe && c.hijos.some(h => h.continua !== true) ? `<p class="nota">Para confirmar, primero liquida tu adeudo de <b class="mal">${dinero(debe)}</b>.</p><button type="button" class="ab" data-tabv="Pagos">Ver y pagar adeudo</button>` : '') +
+      c.hijos.map(h => {
+        const boton = h.continua === true ? '<b class="bien">Confirmado ✓</b>'
+          : `<button type="button" class="ab" data-conf="${h.id}" ${debe ? 'disabled' : ''}>Confirmar</button>`;
+        return `<div class="ac" style="padding:14px"><strong>${esc(h.nombre)}</strong><p class="nota">${esc(anios(h.categoria))} · ${plan(h)}</p>${boton}</div>`;
+      }).join('');
+  }
+  const plan = h => Number(h.mensualidad) ? `Inscripción ${dinero(h.inscripcion)} el 11 de enero y 4 mensualidades de ${dinero(h.mensualidad)}`
+    : `${dinero(h.inscripcion)} la temporada, se paga el 11 de enero`;
+  async function confirmar(b) {
+    const h = S.conf.hijos.find(x => x.id === b.dataset.conf);
+    if (!confirm(`¿Confirmas que ${h.nombre} juega la temporada Primavera 2027? ${plan(h)}.`)) return;
+    b.disabled = true;
+    const { error } = await nube.rpc('app_confirmar_temporada', { p_jugador: h.id, p_continua: true });
+    if (error) { alert(error.message); b.disabled = false; return; }
+    try { await cargarSaldos(); await mostrar(S.rol, S.hijos.map(x => x.id), true, S.hijo); }
+    catch (x) { alert('Guardado. Cierra y vuelve a abrir para verlo.'); return; }
+    alert('¡Listo! Revisa en Más → Documentos que no falte nada. Si cambió tu teléfono o algún dato médico, avísanos.');
+  }
+
   // ── Pantallas ──
   const PANTALLAS = {
     papas: {
       Inicio() {
         const total = S.datos.reduce((s, d) => s + vencido(d), 0);
         const sig = juegos(S.hijos.map((_, i) => i)).slice(0, 3);
-        return grande(total ? dinero(total) : 'Al corriente', total ? 'saldo vencido' : 'sin pagos vencidos', total ? 'mal' : 'bien') +
+        return confirmacion() + grande(total ? dinero(total) : 'Al corriente', total ? 'saldo vencido' : 'sin pagos vencidos', total ? 'mal' : 'bien') +
           (total ? '<button type="button" class="ab" data-tabv="Pagos">Ver pagos</button>' : '') +
           titulo('Mis hijos') + caja(S.hijos.map((h, i) => fila(esc(nombre(h)), esc(corta(h.categoria)), null, `data-hijo="${i}"`))) +
           avisos(S.datos[S.hijo]) + titulo('Lo que sigue') + caja(sig.map(filaJuego));
@@ -202,6 +231,7 @@
     formPago.hidden = true;
     raiz.querySelector('section').appendChild(formPago);
     const q = s => raiz.querySelectorAll(s);
+    q('[data-conf]').forEach(b => b.onclick = () => confirmar(b));
     q('[data-pagar]').forEach(b => b.onclick = () => abrirPago(b.dataset.pagar, b.dataset.pedido || null));
     q('[data-recargar]').forEach(b => b.onclick = async () => {
       b.disabled = true;

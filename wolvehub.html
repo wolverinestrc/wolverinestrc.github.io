@@ -770,7 +770,7 @@ cargarStock();
 
 // ── PAGO EN LÍNEA (Mercado Pago) ──
 let MP_CFG = null, MP_SALDOS = [], MP_ACTUAL = null;
-const MP_PERIODO_LABEL = { agosto: 'Inscripción', septiembre: 'Pago 2', octubre: 'Pago 3', noviembre: 'Pago 4', diciembre: 'Pago 5' };
+const MP_PERIODO_LABEL = { agosto: 'Inscripción', septiembre: 'Pago 2', octubre: 'Pago 3', noviembre: 'Pago 4', diciembre: 'Pago 5', enero: 'Inscripción 2027', febrero: 'Feb 2027', marzo: 'Mar 2027', abril: 'Abr 2027', mayo: 'May 2027' };
 const mpMoney = n => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let MP_TOKEN_PREVIEW = null;
 function mpToken() { if (MP_TOKEN_PREVIEW) return MP_TOKEN_PREVIEW; try { return localStorage.getItem(WOLVE_SESSION_KEY); } catch(e) { return null; } }
@@ -944,8 +944,8 @@ async function entrarAlHub(jugadoresData, email) {
 }
 
 // ── CONSULTAR MIS PAGOS ──
-const MES_LABEL = { agosto: 'Inscripción', septiembre: 'Pago 2', octubre: 'Pago 3', noviembre: 'Pago 4', diciembre: 'Pago 5' };
-const MESES_ORDEN = ['agosto','septiembre','octubre','noviembre','diciembre'];
+const MES_LABEL = { agosto: 'Inscripción', septiembre: 'Pago 2', octubre: 'Pago 3', noviembre: 'Pago 4', diciembre: 'Pago 5', enero: 'Inscripción 2027', febrero: 'Feb 2027', marzo: 'Mar 2027', abril: 'Abr 2027', mayo: 'May 2027' };
+const MESES_ORDEN = ['agosto','septiembre','octubre','noviembre','diciembre','enero','febrero','marzo','abril','mayo'];
 const UNI_ITEM_LABEL = { jersey: 'Jersey', banderas: 'Banderas', playera_blanca: 'Jersey Blanco', short: 'Short' };
 
 function iconoPago(estado) {

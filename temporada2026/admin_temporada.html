@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Temporada 2026 – Wolverines TRC</title>
+<title>Admin Temporada 2027 – Wolverines TRC</title>
 <link rel="apple-touch-icon" href="/icons/admin-180.png">
 <link rel="icon" type="image/png" href="/icons/admin-192.png">
 <link rel="manifest" href="/icons/admin-temporada.webmanifest">
@@ -274,7 +274,7 @@ table.lt td{padding:12px 14px;font-size:13px;color:var(--text);border-top:1px so
       <img src="https://wolverines.mx/IMG_0019_transparent.png" class="hdr-logo" alt="W" onerror="this.style.display='none'">
       <div>
         <div class="hdr-title">Wolverines TRC · Panel de administración</div>
-        <div class="hdr-sub" id="nav-count">Temporada 2026 · 0 jugadores</div>
+        <div class="hdr-sub" id="nav-count">Temporada 2027 · 0 jugadores</div>
       </div>
     </div>
     <button class="logout-btn" onclick="logout()">Cerrar sesión</button>
@@ -719,10 +719,16 @@ function esDeuda(estado) {
 // Moms +30 no paga mensualidades: es un pago único de temporada (se cobra en Agosto/Inscripción).
 const MOMS_CATEGORIA = 'Moms +30';
 const MOMS_COSTO_TEMPORADA = 390;
+// Enero a mayo son de la temporada 2027 y solo aplican a quien confirmó.
+const MESES_2027 = ['Enero','Febrero','Marzo','Abril','Mayo'];
 function esMoms(f) { return f['Categoría'] === MOMS_CATEGORIA; }
-function mesesAplicables(f) { return esMoms(f) ? ['Agosto'] : MESES; }
+function mesesAplicables(f) {
+  var base = esMoms(f) ? ['Agosto'] : MESES.slice(0, 5), c = f['Confirmacion'];
+  return base.concat(c && c.continua ? (Number(c.mensualidad) ? MESES_2027 : ['Enero']) : []);
+}
 // El descuento (beca o hermano) aplica a mensualidades (Septiembre en adelante); la Inscripción de Agosto solo se descuenta si el código trae monto_inscripcion (ej. FAMILIA).
 function montoMensualidad(f, mes) {
+  if (MESES_2027.indexOf(mes) !== -1) { var c = f['Confirmacion']; return c && c.continua ? Number(mes === 'Enero' ? c.inscripcion : c.mensualidad) : 0; }
   if (esMoms(f)) return mes === 'Agosto' ? MOMS_COSTO_TEMPORADA : 0;
   if (mes === 'Agosto' && f['Descuento'] && f['Descuento'].monto_inscripcion != null) return Number(f['Descuento'].monto_inscripcion);
   if (mes !== 'Agosto' && f['Descuento']) return Number(f['Descuento'].monto_mensualidad);
@@ -746,6 +752,7 @@ function mapJugadorFromSupabase(j) {
     'CURP Documento': j.curp_documento_url, 'Seguro Médico': j.seguro_medico_url,
     'Número Jugador': j.numero_jugador,
     'Descuento Codigo Id': j.descuento_codigo_id || null, 'Descuento': j.descuento || null,
+    'Confirmacion': j.confirmacion || null,
     'Id Jugadora': j.id_jugadora || null, 'Cuenta Creada': !!j.cuenta_creada,
     'Baja': !!j.baja, 'Baja Fecha': j.baja_fecha || null, 'Baja Motivo': j.baja_motivo || null,
   };
@@ -765,14 +772,19 @@ function mapJugadorFromSupabase(j) {
 
 // Claves internas = nombres reales de los campos "Pago X" en Airtable (no se renombran para no romper Zapier/Airtable).
 // Las etiquetas/montos/fechas de vencimiento sí siguen el plan nuevo de 5 pagos.
-const MESES = ['Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-const MES_CORTO = { 'Agosto':'Ago','Septiembre':'Sep','Octubre':'Oct','Noviembre':'Nov','Diciembre':'Dic' };
+const MESES = ['Agosto','Septiembre','Octubre','Noviembre','Diciembre','Enero','Febrero','Marzo','Abril','Mayo'];
+const MES_CORTO = { 'Agosto':'Ago','Septiembre':'Sep','Octubre':'Oct','Noviembre':'Nov','Diciembre':'Dic', 'Enero':'Ene27', 'Febrero':'Feb27', 'Marzo':'Mar27', 'Abril':'Abr27', 'Mayo':'May27' };
 const PAGOS_INFO = {
   'Agosto':     { label: 'Inscripción', corto: 'Insc.', monto: 1200, mesVenc: 8,  diaVenc: 15, fechaTxt: '15 Ago' },
   'Septiembre': { label: 'Pago 2',      corto: 'P2',    monto: 950,  mesVenc: 9,  diaVenc: 15, fechaTxt: '15 Sep' },
   'Octubre':    { label: 'Pago 3',      corto: 'P3',    monto: 950,  mesVenc: 10, diaVenc: 15, fechaTxt: '15 Oct' },
   'Noviembre':  { label: 'Pago 4',      corto: 'P4',    monto: 950,  mesVenc: 11, diaVenc: 1,  fechaTxt: '1 Nov'  },
   'Diciembre':  { label: 'Pago 5',      corto: 'P5',    monto: 950,  mesVenc: 11, diaVenc: 15, fechaTxt: '15 Nov' },
+  'Enero':      { label: 'Inscripción 2027', corto: 'Insc.27', monto: 1400, mesVenc: 1, diaVenc: 11, fechaTxt: '11 Ene', anio: 2027 },
+  'Febrero':    { label: 'Feb 2027', corto: 'Feb27', monto: 1000, mesVenc: 2, diaVenc: 15, fechaTxt: '15 Feb', anio: 2027 },
+  'Marzo':      { label: 'Mar 2027', corto: 'Mar27', monto: 1000, mesVenc: 3, diaVenc: 15, fechaTxt: '15 Mar', anio: 2027 },
+  'Abril':      { label: 'Abr 2027', corto: 'Abr27', monto: 1000, mesVenc: 4, diaVenc: 15, fechaTxt: '15 Abr', anio: 2027 },
+  'Mayo':       { label: 'May 2027', corto: 'May27', monto: 1000, mesVenc: 5, diaVenc: 15, fechaTxt: '15 May', anio: 2027 },
 };
 
 const UNIFORME_ITEMS = [
@@ -936,7 +948,7 @@ function updateStats() {
   document.getElementById('s-pend').textContent  = atrasados;
   document.getElementById('s-comp').textContent  = alcorriente;
   document.getElementById('s-cats').textContent  = cats;
-  document.getElementById('nav-count').textContent = 'Temporada 2026 · ' + total + ' jugador' + (total !== 1 ? 'es' : '');
+  document.getElementById('nav-count').textContent = 'Temporada 2027 · ' + total + ' jugador' + (total !== 1 ? 'es' : '');
 }
 
 function tieneAtraso(rec) {
@@ -1129,7 +1141,7 @@ async function togglePago(mes, id) {
     rec.fields['Abono ' + mes] = null;
     if (siguiente === 'Pagado') {
       var jugadorNombre = rec.fields['Nombre'] + ' ' + rec.fields['Apellidos'];
-      var monto = (PAGOS_INFO[mes] || {}).monto || 0;
+      var monto = montoMensualidad(rec.fields, mes);
       var fecha = new Date().toISOString().split('T')[0];
       pagosHistorial.unshift({ id: 'local-' + Date.now(), jugador_id: id, jugador_nombre: jugadorNombre, periodo: mes.toLowerCase(), monto: monto, fecha_pago: fecha });
       if (rec.fields['Email']) {
@@ -1400,13 +1412,12 @@ function exportGastos() {
 
 // ── MOROSOS ──
 function getMesesVencidos() {
-  var now = new Date();
-  var mesActual = now.getMonth() + 1; // 1-12
-  var diaActual = now.getDate();
+  var hoy = new Date().toLocaleDateString('en-CA');
   var resultado = [];
   MESES.forEach(function(mes) {
     var info = PAGOS_INFO[mes];
-    if (info.mesVenc < mesActual || (info.mesVenc === mesActual && diaActual > info.diaVenc)) {
+    var vence = (info.anio || 2026) + '-' + String(info.mesVenc).padStart(2, '0') + '-' + String(info.diaVenc).padStart(2, '0');
+    if (vence < hoy) {
       resultado.push(mes);
     }
   });

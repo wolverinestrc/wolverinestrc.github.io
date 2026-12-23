@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Registro Temporada 2026 – Wolverines TRC</title>
+<title>Inscripción 2027 – Wolverines TRC</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -112,7 +112,7 @@ body{background:var(--blue-xs);font-family:'Montserrat',sans-serif;color:var(--t
 <div class="header">
   <img src="https://wolverines.mx/IMG_0019_transparent.png" alt="Wolverines TRC" onerror="this.style.display='none'">
   <h1>WOLVERINES TRC</h1>
-  <p>Registro Temporada Agosto–Diciembre 2026</p>
+  <p>Inscripción 2027 · Inicio 11 de enero</p>
 </div>
 
 <div class="progress-bar">
@@ -493,7 +493,7 @@ body{background:var(--blue-xs);font-family:'Montserrat',sans-serif;color:var(--t
         <div class="si-label">Pago</div>
         <div class="si-val" id="success-pago">—</div>
       </div>
-      <p style="font-size:13px;color:var(--gray)">¿Tienes dudas? Contáctanos al <a href="https://wa.me/528713420040?text=Hola%2C%20tengo%20una%20duda%20sobre%20mi%20registro%20a%20Temporada%202026" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:none">871 342 0040</a></p>
+      <p style="font-size:13px;color:var(--gray)">¿Tienes dudas? Contáctanos al <a href="https://wa.me/528713420040?text=Hola%2C%20tengo%20una%20duda%20sobre%20mi%20registro%20a%20Temporada%202027" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:none">871 342 0040</a></p>
     </div>
   </div>
 
@@ -611,7 +611,7 @@ function selectAutoriza(val, el) {
 function populateRecap() {
   document.getElementById('recap-nombre').textContent =
     (document.getElementById('nombre').value.trim() + ' ' + document.getElementById('apellidos').value.trim()).trim() || '—';
-  document.getElementById('recap-cat').textContent = state.categoria || '—';
+  document.getElementById('recap-cat').textContent = cat2027(state.categoria) || '—';
   document.getElementById('recap-dob').textContent = document.getElementById('dob').value || '—';
 }
 
@@ -733,6 +733,11 @@ function selectGender(g, el) {
   calcCategoria();
 }
 
+// Años de la temporada 2027 para mostrar al papá. El sistema conserva sus nombres de categoría.
+function cat2027(c) {
+  return String(c || '').replace(/(20\d\d)-(20\d\d)/, (_, a, b) => `${+a + 1}-${+b + 1}`);
+}
+
 function calcCategoria() {
   if (state.tipo === 'coach') return;
 
@@ -747,21 +752,21 @@ function calcCategoria() {
   // 30+ primero: Moms +30 para mujeres, Libre para el resto
   if (age >= 30) {
     cat = state.genero === 'Femenino' ? 'Moms +30' : 'Libre';
-  } else if (year >= 2020) {
+  } else if (year >= 2021) {
     cat = 'U6 (2020-2021)';
-  } else if (year >= 2018 && year <= 2019) {
+  } else if (year >= 2019 && year <= 2020) {
     cat = 'U8 (2018-2019)';
-  } else if (year >= 2016 && year <= 2017) {
+  } else if (year >= 2017 && year <= 2018) {
     cat = 'U10 (2016-2017)';
-  } else if (year >= 2014 && year <= 2015) {
+  } else if (year >= 2015 && year <= 2016) {
     cat = state.genero === 'Femenino' ? 'U12 Femenil (2014-2015)' : 'U12 Varonil (2014-2015)';
-  } else if (year >= 2012 && year <= 2013) {
+  } else if (year >= 2013 && year <= 2014) {
     cat = 'U14 (2012-2013)';
-  } else if (year >= 2010 && year <= 2011) {
+  } else if (year >= 2011 && year <= 2012) {
     cat = 'U16 (2010-2011)';
-  } else if (year >= 2008 && year <= 2009) {
+  } else if (year >= 2009 && year <= 2010) {
     cat = 'U18 (2008-2009)';
-  } else if (year <= 2007) {
+  } else if (year <= 2008) {
     cat = 'Libre';
   } else {
     cat = '';
@@ -774,7 +779,7 @@ function calcCategoria() {
 
   if (cat) {
     display.style.display = 'block';
-    text.textContent = cat;
+    text.textContent = cat2027(cat);
   } else {
     display.style.display = cat ? 'block' : 'none';
     if (!cat) showToast('⚠️ Año de nacimiento fuera de rango de categorías');
@@ -891,7 +896,7 @@ async function submitForm() {
 
     if (email) {
       sb.functions.invoke('send-email', { body: { tipo: 'registro', to: email, data: {
-        tutor, nombre: `${nombre} ${apellidos}`, categoria: state.categoria, id: registrationId
+        tutor, nombre: `${nombre} ${apellidos}`, categoria: cat2027(state.categoria), id: registrationId
       } } }).catch(() => {});
     }
 
@@ -899,7 +904,7 @@ async function submitForm() {
     document.getElementById('step-5').style.display = 'none';
     document.getElementById('step-success').style.display = 'block';
     document.getElementById('success-nombre').textContent = `${nombre} ${apellidos}`;
-    document.getElementById('success-cat').textContent = state.categoria;
+    document.getElementById('success-cat').textContent = cat2027(state.categoria);
     document.getElementById('success-pago').textContent = state.pago === 'transfer' ? 'Transferencia Nu Bank · CLABE: 638180000152424651' : 'Tarjeta (Stripe)';
     window.scrollTo(0, 0);
 
@@ -998,6 +1003,20 @@ function showToast(msg) {
 }
 
 renderCondiciones();
+</script>
+<script>
+// Datos que ya se escribieron en la página de inscripciones.
+(function(){
+  let d; try{d=JSON.parse(sessionStorage.getItem('wolv_prefill'));}catch(e){}
+  if(!d)return;
+  const [nombre,...resto]=String(d.nombre||'').split(' ');
+  Object.entries({tutor:d.tutor,telefono:d.telefono,email:d.email,dob:d.dob,nombre,apellidos:resto.join(' ')}).forEach(([id,v])=>{
+    const c=document.getElementById(id); if(c&&v)c.value=v;
+  });
+  const g=[...document.querySelectorAll('.gender-btn')].find(b=>b.textContent.includes(d.genero==='Femenino'?'Femenino':'Masculino'));
+  if(g)g.click();
+  calcCategoria();
+})();
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   const SB = 'https://xaawoqyjavqcybafirri.supabase.co';
   const LISTAS = {
     coaches: 'admin_list_coaches', staff: 'admin_list_staff_avisos', rosters: 'admin_list_rosters',
-    accesos: 'app_admin_accesos', miembros: 'admin_list_roster_miembros', rcoaches: 'admin_list_roster_coaches', juegos: 'admin_list_juegos', esquemas: 'admin_list_esquemas',
+    accesos: 'app_admin_accesos', prospectos: 'app_admin_prospectos', miembros: 'admin_list_roster_miembros', rcoaches: 'admin_list_roster_coaches', juegos: 'admin_list_juegos', esquemas: 'admin_list_esquemas',
   };
 
   // Las funciones app_ reconocen al admin por su sesión y no llevan contraseña.
@@ -57,6 +57,66 @@
   const al = (raiz, accion, fn) => raiz.querySelectorAll(`[data-a="${accion}"]`).forEach(b => b.onclick = () => fn(b));
   const enlazar = raiz => raiz.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => { const d = JSON.parse(b.dataset.abrir); A.ir(d.v, d); });
   const completo = c => `${c.nombre || ''} ${c.apellidos || ''}`.trim();
+
+  // ── Prospectos (página de inscripciones) ──
+  const ETAPAS = [['nuevo', 'Nuevo'], ['confirmado', 'Confirmó'], ['asistio', 'Asistió'], ['inscrito', 'Se inscribió'], ['descartado', 'Descartado']];
+  const etapa = k => (ETAPAS.find(x => x[0] === k) || [k, k])[1];
+  const queQuiere = p => p.tipo === 'prueba' ? 'Prueba ' + (p.fecha_prueba ? fecha(p.fecha_prueba) : '') : 'Inscripción';
+  VISTAS.Prospectos = con(['prospectos'], (e, D) => caja(D.prospectos.map(p =>
+    fila(esc(p.tutor), esc([p.ninos.map(n => n.nombre).join(', '), queQuiere(p), p.origen].filter(Boolean).join(' · ')), esc(etapa(p.estado)), abrir('Prospecto', 'Prospecto', { id: p.id }), p.estado === 'nuevo' ? 'mal' : ''))));
+  MONTAR.Prospectos = enlazar;
+  VISTAS.Prospecto = con(['prospectos'], (e, D) => {
+    const p = D.prospectos.find(x => x.id === e.id);
+    if (!p) return caja([]);
+    const tel = p.telefono.length === 10 ? '52' + p.telefono : p.telefono;
+    const hola = `Hola ${p.tutor.split(' ')[0]}, te escribimos de Wolverines sobre tu ${p.tipo === 'prueba' ? 'clase prueba' : 'inscripción'}.`;
+    return `<div class="ag"><strong style="font-size:20px">${esc(p.tutor)}</strong><span>${esc(queQuiere(p))} · ${esc(p.correo || '')}</span></div>` +
+      caja(p.ninos.map(n => fila(esc(n.nombre), esc(n.genero), n.nacimiento ? fecha(n.nacimiento) + ' ' + n.nacimiento.slice(0, 4) : ''))) +
+      caja([`<a class="af" href="https://wa.me/${tel}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener"><span>WhatsApp<small>${esc(p.telefono)}</small></span><b>›</b></a>`, `<a class="af" href="tel:${esc(p.telefono)}"><span>Llamar</span><b>›</b></a>`]) +
+      '<div class="ac" style="padding:14px">' + lista('prEstado', 'En qué va', ETAPAS, p.estado) + boton('guardar', 'Guardar') + '</div>';
+  });
+  MONTAR.Prospecto = (raiz, e) => al(raiz, 'guardar', b => hacer(b, async () => {
+    const { error } = await nube.rpc('app_admin_prospecto_estado', { p_id: e.id, p_estado: v('prEstado') });
+    if (error) throw error;
+    A.volver();
+  }, ['prospectos']));
+
+  // ── Temporada 2027: quién confirmó ──
+  VISTAS['Temporada 2027'] = e => {
+    const D = A.datos();
+    e.modo = e.modo || 'Sin confirmar';
+    const estado = j => j.conf && j.conf.continua ? 'Confirmados' : 'Sin confirmar';
+    const lista3 = D.jug.filter(j => estado(j) === e.modo);
+    const cuantos = k => D.jug.filter(j => estado(j) === k).length;
+    return `<div class="ag"><strong>${cuantos('Confirmados')} de ${D.jug.length}</strong><span>confirmados</span></div>` +
+      chips(['Sin confirmar', 'Confirmados'], e.modo) +
+      (e.modo === 'Sin confirmar' && lista3.length ? boton('recordar', 'Recordar por correo') : '') +
+      (e.resultado ? `<p class="nota">${esc(e.resultado)}</p>` : '') +
+      caja(lista3.map(j => {
+        const tel = String(j.telefono || '').replace(/\D/g, '');
+        const msg = `Hola, ya puedes confirmar la temporada Primavera 2027 de ${j.nombre} en wolverines.mx/app`;
+        const wa = tel && e.modo === 'Sin confirmar' ? `<a href="https://wa.me/${tel.length === 10 ? '52' + tel : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>` : '';
+        return `<div class="af"><span>${esc(nombre(j))}<small>${esc(corta(j.categoria))}</small></span>${wa}</div>`;
+      }));
+  };
+  MONTAR['Temporada 2027'] = (raiz, e) => {
+    raiz.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { e.modo = b.dataset.chip; e.resultado = ''; A.pinta(); });
+    al(raiz, 'recordar', async b => {
+      // Un correo por familia.
+      const familias = new Map();
+      A.datos().jug.filter(j => !(j.conf && j.conf.continua) && j.email).forEach(j => { const k = j.email.trim().toLowerCase(); familias.set(k, (familias.get(k) || []).concat(j.nombre)); });
+      if (!familias.size || !confirm(`¿Enviar el recordatorio a ${familias.size} familias?`)) return;
+      b.disabled = true;
+      let ok = 0, n = 0;
+      for (const [to, hijos] of familias) {
+        b.textContent = `Enviando ${++n} de ${familias.size}…`;
+        const mensaje = `Ya puedes confirmar la temporada Primavera 2027 de ${hijos.join(' y ')}.\n\n1. Entra a wolverines.mx/app\n2. Crea tu cuenta o inicia sesión con este mismo correo.\n3. Toca "Confirmar".\n\nArrancamos el 11 de enero.`;
+        try { const r = await servicio(SB + '/functions/v1/send-email', { tipo: 'aviso', pwd: '', to, data: { nombre: 'Papá/Mamá', asunto: 'Confirma la temporada 2027', mensaje, categorias_label: 'Primavera 2027' } }); if (r.ok) ok++; } catch (x) { }
+      }
+      e.resultado = `Enviado a ${ok} de ${familias.size} familias.`;
+      A.pinta();
+    });
+  };
 
   // ── Coaches ──
   VISTAS.Coaches = con(['coaches', 'rosters', 'rcoaches'], (e, D) => caja(D.coaches.map(c => {

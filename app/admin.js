@@ -2,15 +2,19 @@
 // Usa nube, $, esc, dinero, fecha, verCredencial y avisar de index.html.
 (function () {
   // ── Mismas reglas de cobro que el panel (temporada2026/admin_temporada.html) ──
-  const MESES = ['Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const MESES = ['Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo'];
+  const NUEVOS = MESES.slice(5);
   const INFO = {
     Agosto: ['Inscripción', 1200, 8, 15], Septiembre: ['Pago 2', 950, 9, 15], Octubre: ['Pago 3', 950, 10, 15],
     Noviembre: ['Pago 4', 950, 11, 1], Diciembre: ['Pago 5', 950, 11, 15],
+    Enero: ['Inscripción 2027', 0, 1, 11], Febrero: ['Feb 2027', 0, 2, 15], Marzo: ['Mar 2027', 0, 3, 15], Abril: ['Abr 2027', 0, 4, 15], Mayo: ['May 2027', 0, 5, 15],
   };
   const MOMS = 'Moms +30';
-  const aplicables = j => j.categoria === MOMS ? ['Agosto'] : MESES;
+  // Enero a mayo solo aplican a quien confirmó la temporada 2027 (j.conf).
+  const aplicables = j => (j.categoria === MOMS ? ['Agosto'] : MESES.slice(0, 5)).concat(j.conf && j.conf.continua ? (Number(j.conf.mensualidad) ? NUEVOS : ['Enero']) : []);
   const pagoDe = (j, m) => (j.pagos || []).find(p => p.periodo === m.toLowerCase());
   function monto(j, m) {
+    if (NUEVOS.includes(m)) return j.conf && j.conf.continua ? Number(m === 'Enero' ? j.conf.inscripcion : j.conf.mensualidad) : 0;
     if (j.categoria === MOMS) return m === 'Agosto' ? 390 : 0;
     if (m === 'Agosto' && j.descuento && j.descuento.monto_inscripcion != null) return Number(j.descuento.monto_inscripcion);
     if (m !== 'Agosto' && j.descuento) return Number(j.descuento.monto_mensualidad);
@@ -22,8 +26,9 @@
     return e === 'abono' ? Math.max(0, monto(j, m) - (parseFloat(p.monto_abono) || 0)) : monto(j, m);
   }
   function vencidos() {
-    const h = new Date(), mes = h.getMonth() + 1, dia = h.getDate();
-    return MESES.filter(m => INFO[m][2] < mes || (INFO[m][2] === mes && dia > INFO[m][3]));
+    const hoy = new Date().toLocaleDateString('en-CA');
+    // Agosto a diciembre son de 2026; enero a mayo, de 2027.
+    return MESES.filter(m => `${NUEVOS.includes(m) ? 2027 : 2026}-${String(INFO[m][2]).padStart(2, '0')}-${String(INFO[m][3]).padStart(2, '0')}` < hoy);
   }
   const mesesDeuda = j => vencidos().filter(m => aplicables(j).includes(m) && resta(j, m) > 0);
   const deuda = j => mesesDeuda(j).reduce((s, m) => s + resta(j, m), 0);
@@ -42,10 +47,12 @@
   async function rpc(f, a) { const { data, error } = await nube.rpc(f, a); if (error) throw error; return data || []; }
   async function cargar() {
     const p = { p_pwd: '' }; // la base reconoce a la cuenta admin por su sesión
-    const [jug, ped, pagos, sol, coach] = await Promise.all([
-      rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'), rpc('app_admin_coach_solicitudes'),
+    const [jug, ped, pagos, sol, coach, conf] = await Promise.all([
+      rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'), rpc('app_admin_coach_solicitudes'), nube.rpc('app_admin_confirmaciones').then(r => r.data || []),
     ]);
-    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), bajas: jug.filter(j => j.baja), ped, pagos, sol, coach };
+    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), bajas: jug.filter(j => j.baja), ped, pagos, sol, coach, conf };
+    const porId = new Map(conf.map(c => [c.jugador_id, c]));
+    jug.forEach(j => { j.conf = porId.get(j.id); });
   }
 
   // ── Pantallas ──
@@ -109,7 +116,7 @@
     },
 
     'Más'() {
-      return caja(['Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
+      return caja(['Temporada 2027', 'Prospectos', 'Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
         '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"'), fila('Coach', '', null, 'data-como="coach"')]) +
         caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
         caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);

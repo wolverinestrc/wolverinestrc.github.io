@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inscripciones 2027 · Wolverines</title>
+<meta name="description" content="Flag football en Torreón, de 5 años a Libre y Moms +30. Arrancamos el 11 de enero de 2027.">
+<meta property="og:title" content="Inscripciones 2027 · Wolverines">
+<meta property="og:description" content="Aparta tu clase prueba o inscríbete. Arrancamos el 11 de enero.">
+<meta property="og:image" content="https://wolverines.mx/app/icono.png">
+<link rel="icon" href="/app/icono.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--marino:#011e50;--azul:#235498;--oro:#ffcb05;--tinta:#14181f;--gris:#5d6675;--linea:#d9e0ec;--fondo:#f2f4f8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',-apple-system,'Segoe UI',sans-serif;background:var(--fondo);color:var(--tinta);line-height:1.5}
+.ancho{max-width:620px;margin:0 auto;padding:0 18px}
+header{background:var(--marino);color:#fff;padding:26px 0 30px;border-bottom:6px solid var(--oro)}
+header img{height:38px;display:block}
+h1{font-size:clamp(34px,10vw,54px);font-weight:900;line-height:1.02;margin:26px 0 12px;text-wrap:balance}
+h1 span{color:var(--oro)}
+header p{font-size:17px;font-weight:500}
+header .donde{margin-top:6px;font-size:14px;color:#c4d3ee}
+h2{font-size:20px;font-weight:800;margin:30px 0 12px}
+.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ya{margin-top:18px;background:#fff;border:2px solid var(--oro);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.ya+h2{margin-top:22px}
+.costo p{font-size:14px}
+.costo .total{font-size:40px;font-weight:900;color:var(--marino);line-height:1.1}
+.costo table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.costo td{padding:9px 0;border-bottom:1.5px solid var(--linea)}
+.costo td:last-child{text-align:right;font-weight:800}
+.cats div{background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:12px 6px;text-align:center}
+.cats b{display:block;font-size:19px;font-weight:900;color:var(--marino)}
+.cats small{display:block;font-size:12px;color:var(--gris)}
+.horarios{margin-top:12px;font-size:14px;color:var(--gris)}
+.elegir{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.elegir button{background:#fff;border:2px solid var(--linea);border-radius:14px;padding:16px 10px;font-family:inherit;font-weight:800;font-size:16px;line-height:1.25;color:var(--marino);cursor:pointer}
+.elegir button[aria-pressed=true]{background:var(--marino);border-color:var(--marino);color:#fff}
+.caja{background:#fff;border-radius:16px;padding:18px;margin-top:12px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:12px}
+input,select{display:block;width:100%;margin-top:5px;padding:13px;font-size:16px;font-family:inherit;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.nino{border-top:1.5px solid var(--linea);padding-top:14px;margin-top:4px}
+.nino:first-child{border-top:0;padding-top:0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.liga{background:none;border:0;color:var(--azul);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;margin-bottom:8px}
+.acepto{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px}
+.acepto input{width:20px;height:20px;flex:none;margin:1px 0 0}
+a{color:var(--azul)}
+.enviar{display:block;width:100%;padding:16px;border:0;border-radius:12px;background:var(--oro);color:var(--marino);font-family:inherit;font-weight:900;font-size:17px;text-align:center;text-decoration:none;cursor:pointer}
+.enviar:disabled{opacity:.6}
+.enviar.sec{background:#fff;border:2px solid var(--marino);margin-top:10px}
+.error{background:#fde8e6;color:#8f1c13;border-radius:10px;padding:12px;font-size:14px;margin-bottom:12px}
+.trampa{position:absolute;left:-9999px}
+footer{padding:30px 0 40px;font-size:13px;color:var(--gris);text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="ancho">
+  <img src="/app/logo.png" alt="Wolverines">
+  <h1>Inscripciones <span>2027</span></h1>
+  <p>Flag football para niñas, niños, jóvenes y mamás. Temporada Primavera, desde el 11 de enero.</p>
+  <p class="donde">Tec de Monterrey, Campus Laguna · Lunes a jueves</p>
+</div></header>
+
+<main class="ancho">
+  <div id="formulario">
+    <p class="ya">¿Ya eres Wolverine? <a href="/app/">Confirma tu temporada en la app</a>, no te registres otra vez.</p>
+    <h2>¿Qué quieres hacer?</h2>
+    <div class="elegir">
+      <button type="button" data-tipo="prueba" aria-pressed="true">Clase prueba</button>
+      <button type="button" data-tipo="inscripcion" aria-pressed="false">Inscribirme</button>
+    </div>
+
+    <form id="f" class="caja" novalidate>
+      <label>Tu nombre y apellido<input id="tutor" autocomplete="name" maxlength="80" required></label>
+      <label>Tu WhatsApp (10 dígitos)<input id="telefono" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" required></label>
+      <label>Tu correo<input id="correo" type="email" autocomplete="email" maxlength="120" required></label>
+
+      <h2 style="margin-top:6px">¿Quién va a jugar?</h2>
+      <div id="ninos"></div>
+      <button type="button" class="liga" id="otro">+ Agregar otro jugador</button>
+
+      <label id="campoFecha">¿Qué día quieres venir?<select id="fecha"></select></label>
+      <div class="trampa" aria-hidden="true"><label>No llenar<input id="sitio" tabindex="-1" autocomplete="off"></label></div>
+      <label class="acepto"><input type="checkbox" id="acepto" required><span>Soy mayor de edad y, si registro a un menor, soy su padre, madre o tutor. Acepto el <a href="/privacidad.html" target="_blank">aviso de privacidad</a>.</span></label>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="enviar" id="enviar">Apartar mi clase prueba</button>
+    </form>
+  </div>
+
+  <div id="listo" class="caja" hidden style="margin-top:26px">
+    <h2 style="margin-top:0" id="listoTitulo"></h2>
+    <p id="listoTexto" style="margin-bottom:16px"></p>
+    <a class="enviar" id="completar" href="/temporada2026/" hidden>Completar inscripción</a>
+    <a class="enviar sec" id="whats" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+  </div>
+
+  <h2>Categorías</h2>
+  <div class="cats">
+    <div><b>U6</b><small>2021–2022</small><small>Mixto</small></div>
+    <div><b>U8</b><small>2019–2020</small><small>Mixto</small></div>
+    <div><b>U10</b><small>2017–2018</small><small>Mixto</small></div>
+    <div><b>U12</b><small>2015–2016</small><small>Femenil y Varonil</small></div>
+    <div><b>U14</b><small>2013–2014</small><small>Femenil y Varonil</small></div>
+    <div><b>U16</b><small>2011–2012</small><small>Femenil y Varonil</small></div>
+    <div><b>U18 / Libre</b><small>2009–2010</small><small>Femenil y Varonil</small></div>
+    <div><b>Moms +30</b><small>+30 años</small><small>Femenil</small></div>
+  </div>
+  <p class="horarios">Lunes a jueves. Infantil (U6 a U12): 6:15 a 7:45 pm. Juvenil (U14 a U18) y Moms +30: 7:45 a 9:15 pm.</p>
+
+  <h2>Costo de la temporada</h2>
+  <div class="caja costo">
+    <p class="total">$5,400</p>
+    <p>Incluye el torneo local (arbitrajes e inscripción). Los demás torneos tienen cuota aparte.</p>
+    <table>
+      <tr><td>Inscripción</td><td>11 ene</td><td>$1,400</td></tr>
+      <tr><td>Pago 2</td><td>15 feb</td><td>$1,000</td></tr>
+      <tr><td>Pago 3</td><td>15 mar</td><td>$1,000</td></tr>
+      <tr><td>Pago 4</td><td>15 abr</td><td>$1,000</td></tr>
+      <tr><td>Pago 5</td><td>15 may</td><td>$1,000</td></tr>
+    </table>
+    <p><b>Descuento por hermanos</b></p>
+    <table>
+      <tr><td>1er hijo</td><td>$1,400 + 4 de $1,000</td><td>$5,400</td></tr>
+      <tr><td>2º hijo</td><td>$1,200 + 4 de $900</td><td>$4,800</td></tr>
+      <tr><td>3º en adelante</td><td>$1,000 + 4 de $800</td><td>$4,200</td></tr>
+    </table>
+    <p>Inscripción el 11 de enero. Mensualidades el 15 de febrero, marzo, abril y mayo.</p>
+    <p style="margin-top:12px"><b>Moms +30: $500 la temporada.</b></p>
+  </div>
+</main>
+
+<footer class="ancho">Wolverines · <a href="https://instagram.com/wolverinestrc" target="_blank" rel="noopener">@wolverinestrc</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
+const WHATS='528713420040';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const origen=(new URLSearchParams(location.search).get('o')||'').slice(0,30);
+let tipo='prueba',n=0;
+
+// Días de entrenamiento (lunes a jueves) a partir del 11 de enero de 2027.
+(function(){
+  const hoy=new Date(),inicio=new Date(2027,0,11);
+  let d=hoy>inicio?new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+1):inicio;
+  const ops=[];
+  while(ops.length<12){
+    if(d.getDay()>=1&&d.getDay()<=4){
+      const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const t=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+      ops.push(`<option value="${v}">${t.charAt(0).toUpperCase()+t.slice(1)}</option>`);
+    }
+    d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  }
+  $('fecha').innerHTML=ops.join('');
+})();
+
+function agregar(){
+  const i=++n,div=document.createElement('div');
+  div.className='nino';
+  div.innerHTML=`<label>Nombre completo<input class="nom" maxlength="80" required></label>
+    <div class="dos"><label>Fecha de nacimiento<input class="nac" type="date" max="2022-12-31" min="1940-01-01" required></label>
+    <label>Género<select class="gen" required><option value="">Elige</option><option>Femenino</option><option>Masculino</option></select></label></div>
+    ${i>1?'<button type="button" class="liga">Quitar este jugador</button>':''}`;
+  const q=div.querySelector('button');
+  if(q)q.onclick=()=>{div.remove();$('otro').hidden=false;};
+  $('ninos').appendChild(div);
+  $('otro').hidden=$('ninos').children.length>=6;
+}
+agregar();
+$('otro').onclick=agregar;
+
+document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{
+  tipo=b.dataset.tipo;
+  document.querySelectorAll('[data-tipo]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('campoFecha').hidden=tipo!=='prueba';
+  $('enviar').textContent=tipo==='prueba'?'Apartar mi clase prueba':'Continuar con mi inscripción';
+});
+
+function falla(texto,campo){$('error').textContent=texto;$('error').hidden=false;if(campo)campo.focus();}
+
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  $('error').hidden=true;
+  const tutor=$('tutor').value.trim(),telefono=$('telefono').value.replace(/\D/g,''),correo=$('correo').value.trim().toLowerCase();
+  if(tutor.length<3)return falla('Escribe tu nombre y apellido.',$('tutor'));
+  if(telefono.length<10)return falla('Tu WhatsApp necesita 10 dígitos.',$('telefono'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))return falla('Revisa tu correo.',$('correo'));
+  const ninos=[...document.querySelectorAll('.nino')].map(d=>({nombre:d.querySelector('.nom').value.trim(),nacimiento:d.querySelector('.nac').value,genero:d.querySelector('.gen').value}));
+  if(ninos.some(x=>x.nombre.length<3||!x.nacimiento||!x.genero))return falla('Completa nombre, fecha de nacimiento y género de cada jugador.');
+  if(ninos.some(x=>x.nacimiento>'2022-12-31'))return falla('Recibimos jugadores a partir de los 5 años.');
+  if(!$('acepto').checked)return falla('Marca la casilla del aviso de privacidad para continuar.',$('acepto'));
+
+  $('enviar').disabled=true;
+  const fecha=tipo==='prueba'?$('fecha').value:null;
+  try{
+    // Si es un robot llenó el campo escondido: no se guarda nada.
+    if(!$('sitio').value){
+      const sb=window.supabase.createClient(URL_SB,ANON,{auth:{persistSession:false}});
+      const {error}=await sb.rpc('registrar_prospecto',{p:{tipo,tutor,telefono,correo,ninos,fecha_prueba:fecha,origen}});
+      if(error)throw error;
+    }
+  }catch(x){
+    $('enviar').disabled=false;
+    return falla('No pudimos guardar tu registro. Inténtalo de nuevo o escríbenos por WhatsApp al 871 342 0040.');
+  }
+  const nombres=ninos.map(x=>x.nombre.split(' ')[0]).join(', ');
+  const dia=fecha?$('fecha').selectedOptions[0].textContent.toLowerCase():'';
+  $('listoTitulo').textContent=tipo==='prueba'?'¡Lugar apartado!':'¡Ya tenemos tus datos!';
+  $('listoTexto').innerHTML=tipo==='prueba'
+    ?`Esperamos a <b>${esc(nombres)}</b> el <b>${esc(dia)}</b> en el Tec de Monterrey, Campus Laguna. Traigan ropa deportiva, tenis y agua. Te confirmamos el horario por WhatsApp.`
+    :`Falta completar la ficha de inscripción de <b>${esc(nombres)}</b> con sus datos médicos y documentos. Se llena una ficha por jugador.`;
+  if(tipo==='inscripcion'){
+    const p=ninos[0];
+    // Los datos pasan a la ficha sin ir en la dirección de la página.
+    sessionStorage.setItem('wolv_prefill',JSON.stringify({tutor,telefono,email:correo,dob:p.nacimiento,genero:p.genero,nombre:p.nombre}));
+    $('completar').hidden=false;
+  }
+  const msg=tipo==='prueba'?`Hola, aparté clase prueba para ${nombres} el ${dia}.`:`Hola, quiero inscribir a ${nombres}.`;
+  $('whats').href='https://wa.me/'+WHATS+'?text='+encodeURIComponent(msg);
+  $('formulario').hidden=true;$('listo').hidden=false;
+  scrollTo(0,0);
+};
+</script>
+</body>
+</html>
