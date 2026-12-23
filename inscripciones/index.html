@@ -22,6 +22,7 @@ h1{font-size:clamp(34px,10vw,54px);font-weight:900;line-height:1.02;margin:26px 
 h1 span{color:var(--oro)}
 header p{font-size:17px;font-weight:500}
 header .donde{margin-top:6px;font-size:14px;color:#c4d3ee}
+header .donde a{color:#fff;font-weight:700}
 h2{font-size:20px;font-weight:800;margin:30px 0 12px}
 .cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .ya{margin-top:18px;background:#fff;border:2px solid var(--oro);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
@@ -44,7 +45,12 @@ input,select{display:block;width:100%;margin-top:5px;padding:13px;font-size:16px
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
 .nino{border-top:1.5px solid var(--linea);padding-top:14px;margin-top:4px}
 .nino:first-child{border-top:0;padding-top:0}
-.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:520px){.dos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:50px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.cat{background:var(--marino);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.cat b{display:block;font-size:19px;font-weight:900;color:var(--oro)}
 .liga{background:none;border:0;color:var(--azul);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;margin-bottom:8px}
 .acepto{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px}
 .acepto input{width:20px;height:20px;flex:none;margin:1px 0 0}
@@ -63,7 +69,7 @@ footer{padding:30px 0 40px;font-size:13px;color:var(--gris);text-align:center}
   <img src="/app/logo.png" alt="Wolverines">
   <h1>Inscripciones <span>2027</span></h1>
   <p>Flag football para niñas, niños, jóvenes y mamás. Temporada Primavera, desde el 11 de enero.</p>
-  <p class="donde">Tec de Monterrey, Campus Laguna · Lunes a jueves</p>
+  <p class="donde"><a href="https://maps.google.com/?cid=6652842923825978166" target="_blank" rel="noopener">Tec de Monterrey, Campus Laguna</a> · Lunes a jueves</p>
 </div></header>
 
 <main class="ancho">
@@ -97,6 +103,12 @@ footer{padding:30px 0 40px;font-size:13px;color:var(--gris);text-align:center}
     <p id="listoTexto" style="margin-bottom:16px"></p>
     <a class="enviar" id="completar" href="/temporada2026/" hidden>Completar inscripción</a>
     <a class="enviar sec" id="whats" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+  </div>
+
+  <h2>Sede</h2>
+  <div class="caja">
+    <p style="margin-bottom:12px"><b>Tec de Monterrey, Campus Laguna</b><br>Torreón, Coahuila</p>
+    <a class="enviar sec" style="margin-top:0" href="https://maps.google.com/?cid=6652842923825978166" target="_blank" rel="noopener">Ver ubicación en Maps</a>
   </div>
 
   <h2>Categorías</h2>
@@ -162,15 +174,41 @@ let tipo='prueba',n=0;
   $('fecha').innerHTML=ops.join('');
 })();
 
+// Categoría y horario de la temporada 2027 según fecha de nacimiento y género.
+function categoria(nac,genero){
+  const a=Number(String(nac).slice(0,4));
+  if(!a||a<1940||nac>'2022-12-31')return null;
+  const INF='6:15 a 7:45 pm',TARDE='7:45 a 9:15 pm';
+  if(a>=2021)return['U6',INF];
+  if(a>=2019)return['U8',INF];
+  if(a>=2017)return['U10',INF];
+  if(a>=2015)return[genero==='Femenino'?'U12 Femenil':genero==='Masculino'?'U12 Varonil':'U12',INF];
+  if(a>=2013)return['U14',TARDE];
+  if(a>=2011)return['U16',TARDE];
+  if(a>=2009)return['U18',TARDE];
+  if(2027-a>=30){
+    if(!genero)return null;
+    return[genero==='Femenino'?'Moms +30':'Libre',TARDE];
+  }
+  return['Libre',TARDE];
+}
+
 function agregar(){
   const i=++n,div=document.createElement('div');
   div.className='nino';
   div.innerHTML=`<label>Nombre completo<input class="nom" maxlength="80" required></label>
     <div class="dos"><label>Fecha de nacimiento<input class="nac" type="date" max="2022-12-31" min="1940-01-01" required></label>
     <label>Género<select class="gen" required><option value="">Elige</option><option>Femenino</option><option>Masculino</option></select></label></div>
+    <p class="cat" aria-live="polite" hidden></p>
     ${i>1?'<button type="button" class="liga">Quitar este jugador</button>':''}`;
   const q=div.querySelector('button');
   if(q)q.onclick=()=>{div.remove();$('otro').hidden=false;};
+  const ver=()=>{
+    const c=categoria(div.querySelector('.nac').value,div.querySelector('.gen').value),p=div.querySelector('.cat');
+    p.hidden=!c;
+    if(c)p.innerHTML=`<b>Categoría ${c[0]}</b>Lunes a jueves, ${c[1]}`;
+  };
+  div.querySelector('.nac').oninput=div.querySelector('.nac').onchange=div.querySelector('.gen').onchange=ver;
   $('ninos').appendChild(div);
   $('otro').hidden=$('ninos').children.length>=6;
 }
@@ -215,7 +253,7 @@ $('f').onsubmit=async e=>{
   const dia=fecha?$('fecha').selectedOptions[0].textContent.toLowerCase():'';
   $('listoTitulo').textContent=tipo==='prueba'?'¡Lugar apartado!':'¡Ya tenemos tus datos!';
   $('listoTexto').innerHTML=tipo==='prueba'
-    ?`Esperamos a <b>${esc(nombres)}</b> el <b>${esc(dia)}</b> en el Tec de Monterrey, Campus Laguna. Traigan ropa deportiva, tenis y agua. Te confirmamos el horario por WhatsApp.`
+    ?`Esperamos a <b>${esc(nombres)}</b> el <b>${esc(dia)}</b> en el <a href="https://maps.google.com/?cid=6652842923825978166" target="_blank" rel="noopener">Tec de Monterrey, Campus Laguna</a>. Traigan ropa deportiva, tenis y agua.<br><br>${ninos.map(x=>{const c=categoria(x.nacimiento,x.genero);return c?`<b>${esc(x.nombre.split(' ')[0])}</b>: ${c[0]}, ${c[1]}`:''}).filter(Boolean).join('<br>')}`
     :`Falta completar la ficha de inscripción de <b>${esc(nombres)}</b> con sus datos médicos y documentos. Se llena una ficha por jugador.`;
   if(tipo==='inscripcion'){
     const p=ninos[0];
