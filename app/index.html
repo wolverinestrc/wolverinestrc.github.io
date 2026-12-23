@@ -47,7 +47,7 @@
   body.entrada form button:not(.liga){background:#FFCB05;border-color:#FFCB05;color:#011e50}
   .marcas{display:none}.marcas .w{width:150px;display:block;margin:0 auto 18px}.marcas .n{width:240px}
 </style>
-<link rel="stylesheet" href="/app/admin.css?v=3">
+<link rel="stylesheet" href="/app/admin.css?v=4">
 </head>
 <body>
 <main>
@@ -59,14 +59,16 @@
     <label>Correo o usuario<input id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
     <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
     <button id="bEntrar">Entrar</button>
-    <button type="button" class="liga" data-ir="vCrear">Crear mi cuenta (papás)</button>
+    <button type="button" class="liga" data-ir="vCrear">Crear mi cuenta (papás y coaches)</button>
     <button type="button" class="liga" data-ir="vJugadora">Soy jugadora y tengo un código</button>
     <button type="button" class="liga" id="bOlvide">Olvidé mi contraseña</button>
-    <p class="nota">Papás y adultos entran con su correo. Coaches y jugadoras que ya tienen usuario entran con ese usuario.</p>
+    <p class="nota">Papás, coaches y adultos entran con su correo. Las jugadoras entran con su usuario.</p>
   </form>
 
   <form id="vCrear" class="card" hidden>
-    <p class="nota" style="margin-bottom:14px">Usa el mismo correo con el que inscribiste a tus hijos: así aparecen solos.</p>
+    <p class="nota" style="margin-bottom:14px">Papás: usen el correo con el que inscribieron a sus hijos, así aparecen solos. Coaches: la administración aprueba tu cuenta.</p>
+    <label>Soy<select id="nTipo" required><option value="">Elige una opción</option><option value="papa">Papá o mamá</option><option value="coach">Coach</option></select></label>
+    <label>Tu nombre y apellidos<input id="nNombre" autocomplete="name" maxlength="120" required></label>
     <label>Correo<input id="nCorreo" type="email" autocomplete="username" required></label>
     <label>Contraseña (mínimo 8)<input id="nClave" type="password" autocomplete="new-password" minlength="8" required></label>
     <button id="bCrear">Crear cuenta</button>
@@ -118,9 +120,10 @@
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
 <script src="/jugadas-canvas.js"></script>
 <script src="/docs-privados.js"></script>
-<script src="/app/admin.js?v=4"></script>
+<script src="/app/admin.js?v=6"></script>
 <script src="/app/admin-mas.js?v=3"></script>
-<script src="/app/vistas.js?v=4"></script>
+<script src="/app/vistas.js?v=5"></script>
+<script src="/app/coach.js?v=2"></script>
 <script>
 const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
@@ -135,7 +138,7 @@ function avisar(t,ok){const m=$('msg');m.textContent=t||'';m.className='msg'+(ok
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{avisar('');ver(b.dataset.ir);});
 async function ocupado(boton,fn){boton.disabled=true;try{await fn();}catch(e){avisar('Sin conexión. Inténtalo de nuevo.');}finally{boton.disabled=false;}}
 
-// Coaches y jugadoras con usuario siguen usando su portal actual (WeHunt).
+// Usuarios: coaches y jugadoras de U14 en adelante entran a la app; las demás, a su portal WeHunt.
 async function entrarPortal(usuario,clave){
   // Jugadora de U14 en adelante: entra a la app. Las demás siguen en su portal.
   const r=await nube.auth.signInWithPassword({email:usuario+'@jugadoras.wolverines.mx',password:clave});
@@ -144,6 +147,8 @@ async function entrarPortal(usuario,clave){
     if(data){await inicio();return true;}
     await nube.auth.signOut();
   }
+  const c2=await nube.auth.signInWithPassword({email:usuario+'@coaches.wolverines.mx',password:clave});
+  if(!c2.error){await inicio();return true;}
   for(const [dominio,llave,destino] of [['coaches','wolverines-coach-auth','/wehunt/coach_hub.html'],['jugadoras','wolverines-jugadora-auth','/wehunt/jugadora_hub.html']]){
     const c=supabase.createClient(URL_SB,ANON,{auth:{storageKey:llave}});
     const {error}=await c.auth.signInWithPassword({email:usuario+'@'+dominio+'.wolverines.mx',password:clave});
@@ -164,7 +169,7 @@ $('vEntrar').onsubmit=e=>{e.preventDefault();ocupado($('bEntrar'),async()=>{
 $('vCrear').onsubmit=e=>{e.preventDefault();ocupado($('bCrear'),async()=>{
   const email=$('nCorreo').value.trim().toLowerCase();
   if(/@(coaches|jugadoras)\.wolverines\.mx$/.test(email)){avisar('Usa tu correo personal.');return;}
-  const {error}=await nube.auth.signUp({email,password:$('nClave').value,options:{emailRedirectTo:location.origin+'/app/'}});
+  const {error}=await nube.auth.signUp({email,password:$('nClave').value,options:{emailRedirectTo:location.origin+'/app/',data:{tipo:$('nTipo').value,nombre:$('nNombre').value.trim()}}});
   if(error){avisar('No se pudo crear la cuenta: '+error.message);return;}
   ver('vEntrar');$('usuario').value=email;
   avisar('Te enviamos un correo para confirmar tu cuenta. Confírmalo y luego entra aquí.',true);
@@ -311,12 +316,27 @@ async function cargarJugadas(){
   });
 }
 
+// Coach que además juega (o paga lo suyo) cambia de vista con la misma cuenta.
+async function entrarCoach(acceso){
+  const {data:yo}=await nube.rpc('app_mi_jugadora');
+  const propios=acceso.jugadores.map(j=>j.id);
+  const otra=propios.length?{rol:'papas',ids:propios,texto:'Mis pagos'}:yo?{rol:'jugadora',ids:[yo],texto:'Jugadora'}:null;
+  const aCoach=async()=>{cerrarVista();await vistaCoach(true,otra&&{texto:otra.texto,ir:async()=>{
+    try{if(otra.rol==='papas')await cargarSaldos();await vistaCuenta(otra.rol,otra.ids,aCoach);}
+    catch(e){avisar('No se pudo cambiar de vista.');await aCoach();}
+  }});};
+  await aCoach();
+}
+
 async function inicio(){
   const {data:{session}}=await nube.auth.getSession();
   if(!session){ver('vEntrar');return;}
   if(session.user.email.endsWith('@jugadoras.wolverines.mx')){
     const {data:yo}=await nube.rpc('app_mi_jugadora');
     if(yo){try{await vistaCuenta('jugadora',[yo]);}catch(e){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');}return;}
+  }
+  if(session.user.email.endsWith('@coaches.wolverines.mx')){
+    try{await vistaCoach(true);return;}catch(e){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');}
   }
   ver('vInicio');$('quien').textContent=session.user.email;
   const {data,error}=await nube.rpc('app_mi_acceso');
@@ -328,6 +348,11 @@ async function inicio(){
   $('jugadores').querySelectorAll('[data-cred]').forEach(b=>b.onclick=()=>verCredencial(data.jugadores.find(j=>j.id===b.dataset.cred)));
   $('vLigar').hidden=data.admin||data.jugadores.length>0||data.pendiente;
   if(data.pendiente)avisar('Tu solicitud está en revisión.',true);
+  if(!data.admin){
+    const {data:coach}=await nube.rpc('app_mi_coach');
+    if(coach==='aprobado'){try{await entrarCoach(data);return;}catch(e){avisar('No pudimos cargar tu información. Inténtalo de nuevo más tarde.');}}
+    if(coach==='pendiente'&&!data.jugadores.length){$('vLigar').hidden=true;avisar('Tu cuenta de coach está en revisión. Vuelve a entrar cuando la administración la apruebe.',true);return;}
+  }
   if(data.admin){
     try{await vistaAdmin(data,session.user.email);}
     catch(e){avisar('No se pudo cargar la administración. Cierra la app y vuelve a abrirla.');}

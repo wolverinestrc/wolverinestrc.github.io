@@ -12,6 +12,7 @@
   };
   let S = null; // { real, rol, hijos, datos, tab, hijo, sub }
   // Se toma al usarlo: este archivo carga antes de que la página defina $.
+  let cambio = null; // coach que además juega: regresa a su vista
   let formPago = null, casaPago = null, despues = null;
   const tomarForm = () => { if (formPago) return; formPago = document.getElementById('vPago'); casaPago = formPago.parentNode; despues = formPago.nextSibling; };
   const regresarForm = () => { if (!formPago) return; casaPago.insertBefore(formPago, despues); formPago.hidden = true; };
@@ -58,8 +59,9 @@
   }
 
   // Cuenta real de papá o jugadora: la vista ocupa toda la pantalla.
-  window.vistaCuenta = async function (rol, ids) {
+  window.vistaCuenta = async function (rol, ids, volver) {
     if (!$('adm')) { const d = document.createElement('div'); d.id = 'adm'; document.body.appendChild(d); }
+    cambio = volver || null;
     try { await mostrar(rol, ids, true); }
     catch (x) { cerrarVista(); throw x; }
     document.body.style.overflow = 'hidden';
@@ -192,7 +194,7 @@
 
   function pintar() {
     const raiz = $('adm'), tabs = MENUS[S.rol];
-    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${S.tab}</b><button type="button" ${S.real && S.rol === 'papas' ? 'data-recargar="1">Actualizar' : `data-fin="1">${S.real ? 'Cerrar sesión' : 'Salir de la vista'}`}</button></div></header>
+    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${S.tab}</b><span>${S.real && cambio ? '<button type="button" data-cambio>Coach</button> ' : ''}<button type="button" ${S.real && S.rol === 'papas' ? 'data-recargar="1">Actualizar' : `data-fin="1">${S.real ? 'Cerrar sesión' : 'Salir de la vista'}`}</button></span></div></header>
       <section>${S.real ? '' : `<p class="previa">Vista previa de ${S.rol === 'papas' ? 'papás' : 'jugadora'} · ${esc(nombre(S.hijos[S.rol === 'papas' ? S.hijo : 0]))}</p>`}${PANTALLAS[S.rol][S.tab]()}</section>
       <nav>${tabs.map(t => `<button type="button" class="${t === S.tab ? 'on' : ''}" data-tabv="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
     // El formulario de pago de la app se muda a esta pantalla.
@@ -211,6 +213,10 @@
     q('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; pintar(); });
     q('[data-hijo]').forEach(b => b.onclick = () => { S.hijo = Number(b.dataset.hijo); S.tab = 'Pagos'; pintar(); });
     q('[data-chip]').forEach(b => b.onclick = () => { S.hijo = S.hijos.findIndex(h => h.nombre === b.dataset.chip); pintar(); });
+    q('[data-cambio]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { await cambio(); } catch (x) { alert('No se pudo cambiar de vista.'); }
+    });
     q('[data-fin]').forEach(b => b.onclick = () => {
       if (S.real) return $('bSalir').click();
       regresarForm(); S = null; A.pinta();

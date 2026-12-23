@@ -1,5 +1,5 @@
 #adm{position:fixed;inset:0;z-index:10;background:#f2f4f8;display:flex;flex-direction:column}
-#adm header{background:#011e50;color:#fff;border-radius:0;margin:0;padding:max(14px,env(safe-area-inset-top)) 18px 12px}
+#adm header{display:block;background:#011e50;color:#fff;border-radius:0;margin:0;padding:max(14px,env(safe-area-inset-top)) 18px 12px}
 #adm .marca{height:30px;display:block;margin-bottom:10px}
 #adm header div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #adm header b{font-size:20px}
@@ -38,3 +38,8 @@
 #adm .previa{background:#fff6d6;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}
 #adm details.ac{padding:12px 14px}
 #adm .campo{overflow:hidden}
+#adm .previa.mal{background:#fde8e6}
+#adm .previa.bien{background:#e3f8ea}
+#adm .marcador{display:flex;gap:8px;padding:0 14px 12px}
+#adm .marcador input{margin:0;min-width:0}
+#adm .marcador .ab{width:auto;margin:0}

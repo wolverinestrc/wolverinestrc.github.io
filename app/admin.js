@@ -42,10 +42,10 @@
   async function rpc(f, a) { const { data, error } = await nube.rpc(f, a); if (error) throw error; return data || []; }
   async function cargar() {
     const p = { p_pwd: '' }; // la base reconoce a la cuenta admin por su sesión
-    const [jug, ped, pagos, sol] = await Promise.all([
-      rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'),
+    const [jug, ped, pagos, sol, coach] = await Promise.all([
+      rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'), rpc('app_admin_coach_solicitudes'),
     ]);
-    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), bajas: jug.filter(j => j.baja), ped, pagos, sol };
+    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), bajas: jug.filter(j => j.baja), ped, pagos, sol, coach };
   }
 
   // ── Pantallas ──
@@ -75,7 +75,7 @@
           fila('Pagos atrasados', `${atras.length} jugadores`, null, 'data-tab="Cobranza"'),
           fila('Pedidos por entregar', `${entregar.length}`, null, 'data-tab="Tienda"'),
           fila('Documentos faltantes', `${sinDocs.length} jugadores`, null, 'data-docs="1"'),
-          fila('Cuentas por aprobar', `${D.sol.length}`, null, 'data-ver="Cuentas"'),
+          fila('Cuentas por aprobar', `${D.sol.length + D.coach.solicitudes.length}`, null, 'data-ver="Cuentas"'),
         ]) + '<h2>Acciones</h2>' + caja([fila('Publicar aviso', '', null, 'data-ver="Avisos"')]);
     },
 
@@ -110,7 +110,7 @@
 
     'Más'() {
       return caja(['Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
-        '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"')]) +
+        '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"'), fila('Coach', '', null, 'data-como="coach"')]) +
         caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
         caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);
     },
@@ -135,7 +135,10 @@
 
     Cuentas() {
       const activos = D.jug.map(j => `<option value="${j.id}">${esc(nombre(j))} · ${esc(corta(j.categoria))}</option>`).join('');
-      return D.sol.map(x => `<div class="ac" data-sol="${x.id}"><div class="af"><span>${esc(x.nombre_hijo)}<small>${esc(x.correo)}</small></span></div><select aria-label="Jugador"><option value="">Elige al jugador</option>${activos}</select><div class="dos"><button type="button" class="ab" data-ok>Aprobar</button><button type="button" class="ab sec" data-no>Rechazar</button></div></div>`).join('') || caja([]);
+      const coaches = x => D.coach.coaches.map(c => `<option value="${c.id}"${c.id === x.sugerido ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('');
+      const deCoach = D.coach.solicitudes.map(x => `<div class="ac" data-solcoach="${x.user_id}"><div class="af"><span>${esc(x.nombre || 'Sin nombre')}<small>${esc(x.correo)}</small></span><b class="mal">Coach</b></div><select aria-label="Ficha de coach"><option value="">Elige la ficha del coach</option>${coaches(x)}</select><div class="dos"><button type="button" class="ab" data-ok>Aprobar</button><button type="button" class="ab sec" data-no>Rechazar</button></div></div>`).join('');
+      const dePapas = D.sol.map(x => `<div class="ac" data-sol="${x.id}"><div class="af"><span>${esc(x.nombre_hijo)}<small>${esc(x.correo)}</small></span><b>Papá o mamá</b></div><select aria-label="Jugador"><option value="">Elige al jugador</option>${activos}</select><div class="dos"><button type="button" class="ab" data-ok>Aprobar</button><button type="button" class="ab sec" data-no>Rechazar</button></div></div>`).join('');
+      return deCoach + dePapas || caja([]);
     },
   };
 
@@ -176,7 +179,11 @@
     q('[data-tab]').forEach(b => b.onclick = () => { pila = [{ v: b.dataset.tab }]; pinta(); });
     q('[data-docs]').forEach(b => b.onclick = () => { pila = [{ v: 'Jugadores', modo: 'Sin documentos' }]; pinta(); });
     q('[data-ver]').forEach(b => b.onclick = () => ir(b.dataset.ver));
-    q('[data-como]').forEach(b => b.onclick = () => ir('Elegir', { rol: b.dataset.como, titulo: 'Ver como' }));
+    q('[data-como]').forEach(b => b.onclick = async () => {
+      if (b.dataset.como !== 'coach') return ir('Elegir', { rol: b.dataset.como, titulo: 'Ver como' });
+      b.disabled = true;
+      try { await vistaCoach(false); } catch (x) { alert('No se pudo abrir la vista.'); b.disabled = false; }
+    });
     q('[data-volver]').forEach(b => b.onclick = () => { pila.pop(); pinta(); });
     q('[data-recargar]').forEach(b => b.onclick = async () => { b.disabled = true; try { await cargar(); pinta(); } catch (x) { alert('No se pudo actualizar.'); b.disabled = false; } });
     q('[data-chip]').forEach(b => b.onclick = () => { e.modo = b.dataset.chip; e.cat = null; pinta(); });
@@ -191,6 +198,19 @@
       const { error } = await nube.rpc('admin_update_pedido_surtido', { p_pwd: '', p_id: p.id, p_estado: sig });
       if (error) { alert('No se pudo guardar.'); b.disabled = false; return; }
       p.estado_surtido = sig; pinta();
+    });
+    q('[data-solcoach]').forEach(card => {
+      const resolver = async (coach, aprobar) => {
+        const { error } = await nube.rpc('app_admin_coach_resolver', { p_user: card.dataset.solcoach, p_coach: coach, p_aprobar: aprobar });
+        if (error) { alert('No se pudo guardar.'); return; }
+        D.coach.solicitudes = D.coach.solicitudes.filter(x => x.user_id !== card.dataset.solcoach); pinta();
+      };
+      card.querySelector('[data-ok]').onclick = () => {
+        const s = card.querySelector('select'), v = s.value;
+        if (!v) return alert('Elige la ficha del coach. Si no aparece, primero tiene que llenar el registro de coach.');
+        if (confirm(`¿Dar acceso de coach a esta cuenta como ${s.options[s.selectedIndex].text}?`)) resolver(v, true);
+      };
+      card.querySelector('[data-no]').onclick = () => { if (confirm('¿Rechazar la solicitud?')) resolver(null, false); };
     });
     q('[data-sol]').forEach(card => {
       const resolver = async jugador => {
