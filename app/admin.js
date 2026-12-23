@@ -1,0 +1,231 @@
+// Vista de administrador de la app: Resumen, Jugadores, Cobranza, Tienda y Más.
+// Usa nube, $, esc, dinero, fecha, verCredencial y avisar de index.html.
+(function () {
+  // ── Mismas reglas de cobro que el panel (temporada2026/admin_temporada.html) ──
+  const MESES = ['Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const INFO = {
+    Agosto: ['Inscripción', 1200, 8, 15], Septiembre: ['Pago 2', 950, 9, 15], Octubre: ['Pago 3', 950, 10, 15],
+    Noviembre: ['Pago 4', 950, 11, 1], Diciembre: ['Pago 5', 950, 11, 15],
+  };
+  const MOMS = 'Moms +30';
+  const aplicables = j => j.categoria === MOMS ? ['Agosto'] : MESES;
+  const pagoDe = (j, m) => (j.pagos || []).find(p => p.periodo === m.toLowerCase());
+  function monto(j, m) {
+    if (j.categoria === MOMS) return m === 'Agosto' ? 390 : 0;
+    if (m === 'Agosto' && j.descuento && j.descuento.monto_inscripcion != null) return Number(j.descuento.monto_inscripcion);
+    if (m !== 'Agosto' && j.descuento) return Number(j.descuento.monto_mensualidad);
+    return INFO[m][1];
+  }
+  function resta(j, m) {
+    const p = pagoDe(j, m), e = p ? p.estado : 'pendiente';
+    if (e === 'pagado' || e === 'exento') return 0;
+    return e === 'abono' ? Math.max(0, monto(j, m) - (parseFloat(p.monto_abono) || 0)) : monto(j, m);
+  }
+  function vencidos() {
+    const h = new Date(), mes = h.getMonth() + 1, dia = h.getDate();
+    return MESES.filter(m => INFO[m][2] < mes || (INFO[m][2] === mes && dia > INFO[m][3]));
+  }
+  const mesesDeuda = j => vencidos().filter(m => aplicables(j).includes(m) && resta(j, m) > 0);
+  const deuda = j => mesesDeuda(j).reduce((s, m) => s + resta(j, m), 0);
+
+  const DOCS = [['acta_nacimiento_url', 'Acta de nacimiento'], ['curp_documento_url', 'CURP'], ['seguro_medico_url', 'Seguro médico']];
+  const faltan = j => DOCS.filter(([k]) => !j[k]).map(d => d[1]);
+
+  const CATS = ['U6 (2020-2021)', 'U8 (2018-2019)', 'U10 (2016-2017)', 'U12 Femenil (2014-2015)', 'U12 Varonil (2014-2015)', 'U14 (2012-2013)', 'U16 (2010-2011)', 'U18 (2008-2009)', 'Libre', MOMS];
+  const corta = c => (c || 'Sin categoría').replace(/ \(.*\)/, '');
+  const nombre = j => `${j.nombre || ''} ${j.apellidos || ''}`.trim();
+  const edad = f => f ? Math.floor((Date.now() - new Date(f + 'T12:00:00')) / 31557600000) : null;
+  const llave = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  // ── Datos ──
+  let D = null, yo = {}, correo = '';
+  async function rpc(f, a) { const { data, error } = await nube.rpc(f, a); if (error) throw error; return data || []; }
+  async function cargar() {
+    const p = { p_pwd: '' }; // la base reconoce a la cuenta admin por su sesión
+    const [jug, ped, pagos, sol] = await Promise.all([
+      rpc('admin_list_jugadores', p), rpc('admin_list_pedidos_tienda', p), rpc('admin_list_pagos_historial', p), rpc('app_solicitudes_pendientes'),
+    ]);
+    D = { jug: jug.filter(j => !j.baja).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')), ped, pagos, sol };
+  }
+
+  // ── Pantallas ──
+  const ICONO = {
+    Resumen: 'M3 11l9-8 9 8M5 10v10h14V10', Jugadores: 'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-7 14-7 14 0M17 11a3 3 0 0 0 0-6M22 20c0-4-2-5-4-6',
+    Cobranza: 'M3 6h18v12H3zM3 10h18', Tienda: 'M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0', 'Más': 'M5 12h.01M12 12h.01M19 12h.01',
+  };
+  const TABS = Object.keys(ICONO);
+  let pila = [{ v: 'Resumen' }];
+  const actual = () => pila[pila.length - 1];
+  const ir = (v, extra) => { pila.push(Object.assign({ v }, extra)); pinta(); };
+
+  const fila = (t, s, d, ir_, clase) => `<${ir_ ? 'button type="button"' : 'div'} class="af" ${ir_ || ''}><span>${t}${s ? `<small>${s}</small>` : ''}</span><b class="${clase || ''}">${d ?? (ir_ ? '›' : '')}</b></${ir_ ? 'button' : 'div'}>`;
+  const caja = filas => `<div class="ac">${filas.join('') || '<p class="anada">Nada pendiente.</p>'}</div>`;
+  const chips = (lista, sel) => `<div class="chips">${lista.map(x => `<button type="button" class="${x === sel ? 'on' : ''}" data-chip="${x}">${x}</button>`).join('')}</div>`;
+  const filaJug = (j, sub, der, clase) => fila(esc(nombre(j)), esc(sub), der, `data-jug="${j.id}"`, clase);
+  const resumenJug = j => `${corta(j.categoria)}${j.numero_jugador != null ? ' · #' + j.numero_jugador : ''}`;
+
+  const VISTAS = {
+    Resumen() {
+      const atras = D.jug.filter(j => deuda(j) > 0);
+      const entregar = D.ped.filter(p => (p.estado_surtido || 'sin_ordenar') !== 'entregado');
+      const sinDocs = D.jug.filter(j => faltan(j).length);
+      return `<div class="dos"><div class="ag"><strong class="mal">${dinero(atras.reduce((s, j) => s + deuda(j), 0))}</strong><span>vencido</span></div><div class="ag"><strong>${D.jug.length}</strong><span>jugadores</span></div></div><h2>Pendiente</h2>` +
+        caja([
+          fila('Pagos atrasados', `${atras.length} jugadores`, null, 'data-tab="Cobranza"'),
+          fila('Pedidos por entregar', `${entregar.length}`, null, 'data-tab="Tienda"'),
+          fila('Documentos faltantes', `${sinDocs.length} jugadores`, null, 'data-docs="1"'),
+          fila('Cuentas por aprobar', `${D.sol.length}`, null, 'data-ver="Cuentas"'),
+        ]) + '<h2>Acciones</h2>' + caja([fila('Publicar aviso', '', null, 'data-panel="avisos"')]);
+    },
+
+    Jugadores(e) {
+      e.modo = e.modo || 'Por categoría';
+      return `<input type="search" id="aBuscar" placeholder="Buscar por nombre" value="${esc(e.q || '')}">` + chips(['Por categoría', 'Con adeudo', 'Sin documentos'], e.modo) + '<div id="aLista"></div>';
+    },
+
+    Cobranza(e) {
+      e.modo = e.modo || 'Atrasos';
+      let cuerpo;
+      if (e.modo === 'Atrasos') {
+        const atras = D.jug.filter(j => deuda(j) > 0).sort((a, b) => deuda(b) - deuda(a));
+        cuerpo = `<div class="ag"><strong class="mal">${dinero(atras.reduce((s, j) => s + deuda(j), 0))}</strong><span>vencido de ${atras.length} jugadores</span></div>` +
+          caja(atras.map(j => filaJug(j, `${corta(j.categoria)} · ${mesesDeuda(j).map(m => INFO[m][0]).join(', ')}`, dinero(deuda(j)), 'mal'))) +
+          '<button type="button" class="ab" data-panel="morosos">Enviar cobranza desde el panel</button>';
+      } else {
+        cuerpo = caja(D.pagos.slice(0, 60).map(h => fila(esc(h.jugador_nombre), `${esc((INFO[String(h.periodo).charAt(0).toUpperCase() + String(h.periodo).slice(1)] || [h.periodo])[0])} · ${h.fecha_pago ? fecha(h.fecha_pago) : ''}`, h.monto != null ? dinero(h.monto) : '', '', 'bien')));
+      }
+      return chips(['Atrasos', 'Pagos recibidos'], e.modo) + cuerpo;
+    },
+
+    Tienda(e) {
+      e.modo = e.modo || 'Por entregar';
+      const lista = D.ped.filter(p => ((p.estado_surtido || 'sin_ordenar') === 'entregado') === (e.modo === 'Entregados')).slice(0, 80);
+      return chips(['Por entregar', 'Entregados'], e.modo) + (lista.map(p => {
+        const surtido = p.estado_surtido || 'sin_ordenar';
+        return `<div class="ac"><div class="af"><span>${esc(p.jugador_nombre || '—')}<small>${(p.items || []).map(i => esc(`${i.cantidad}× ${i.producto} · ${i.talla}`)).join('<br>')}</small></span><b>${dinero(p.total || 0)}<small class="${p.estado === 'pagado' ? 'bien' : 'mal'}">${p.estado === 'pagado' ? 'Pagado' : p.estado === 'abono' ? 'Abonado' : 'Por pagar'}</small></b></div>` +
+          (surtido === 'entregado' ? '' : `<button type="button" class="ab sec" data-surtir="${p.id}">Marcar como ${surtido === 'ordenado' ? 'entregado' : 'ordenado'}</button>`) + '</div>';
+      }).join('') || caja([])) + '<button type="button" class="ab sec" data-panel="uniformes">Uniformes</button>';
+    },
+
+    'Más'() {
+      const panel = [['Coaches', 'coaches'], ['Avisos', 'avisos'], ['Rosters', 'rosters'], ['Juegos', 'juegos'], ['Bajas', 'bajas'], ['Esquemas', 'esquemas'], ['Panel completo', 'jugadores']];
+      return caja(panel.map(([t, k]) => fila(t, '', null, `data-panel="${k}"`))) +
+        caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);
+    },
+
+    Ficha(e) {
+      const j = D.jug.find(x => x.id === e.id);
+      if (!j) return '';
+      const ini = esc((j.nombre || '?')[0] + (j.apellidos || '')[0]), a = edad(j.fecha_nacimiento), tel = String(j.telefono || '').replace(/\D/g, '');
+      const ven = vencidos();
+      return `<div class="ag persona"><div class="foto">${j.foto_url ? `<img src="${esc(j.foto_url)}" alt="">` : ini}</div><div><b>${esc(nombre(j))}</b><span>${esc(resumenJug(j))}${a != null ? ' · ' + a + ' años' : ''}</span></div></div>
+        <button type="button" class="ab" data-cred="${j.id}">Ver credencial</button>
+        <h2>Pagos</h2>` + caja(aplicables(j).map(m => {
+        const p = pagoDe(j, m), r = resta(j, m), tarde = r > 0 && ven.includes(m);
+        return fila(INFO[m][0], p && p.estado === 'exento' ? 'Exento' : r === 0 ? 'Pagado' : tarde ? 'Vencido' : 'Por vencer', r === 0 ? '✓' : dinero(r), '', r === 0 ? 'bien' : tarde ? 'mal' : '');
+      })) + '<h2>Documentos</h2>' + caja(DOCS.map(([k, t]) => j[k] ? `<a class="af" href="${esc(j[k])}"><span>${t}</span><b>Ver</b></a>` : fila(t, '', 'Falta', '', 'mal'))) +
+        ((j.uniformes || []).length ? '<h2>Uniforme</h2>' + caja(j.uniformes.map(u => fila(esc(({ jersey: 'Jersey', banderas: 'Banderas', playera_blanca: 'Jersey blanco' })[u.item] || u.item), esc(u.talla || ''), esc((u.estado || '').replace('_', ' '))))) : '') +
+        '<h2>Contacto</h2>' + caja([
+          fila(esc(j.tutor || 'Sin tutor registrado'), esc(j.email || ''), ''),
+          ...(tel ? [`<a class="af" href="tel:${tel}"><span>Llamar<small>${esc(j.telefono)}</small></span><b>›</b></a>`, `<a class="af" href="https://wa.me/${tel.length === 10 ? '52' + tel : tel}" target="_blank" rel="noopener"><span>WhatsApp</span><b>›</b></a>`] : []),
+        ]) + '<button type="button" class="ab sec" data-panel="jugadores">Editar en el panel</button>';
+    },
+
+    Cuentas() {
+      const activos = D.jug.map(j => `<option value="${j.id}">${esc(nombre(j))} · ${esc(corta(j.categoria))}</option>`).join('');
+      return D.sol.map(x => `<div class="ac" data-sol="${x.id}"><div class="af"><span>${esc(x.nombre_hijo)}<small>${esc(x.correo)}</small></span></div><select aria-label="Jugador"><option value="">Elige al jugador</option>${activos}</select><div class="dos"><button type="button" class="ab" data-ok>Aprobar</button><button type="button" class="ab sec" data-no>Rechazar</button></div></div>`).join('') || caja([]);
+    },
+  };
+
+  function listaJugadores(e) {
+    const c = $('aLista');
+    const q = llave(e.q);
+    let base = D.jug;
+    if (e.modo === 'Con adeudo') base = base.filter(j => deuda(j) > 0);
+    if (e.modo === 'Sin documentos') base = base.filter(j => faltan(j).length);
+    if (e.cat) base = base.filter(j => (j.categoria || '') === e.cat || j.categoria_secundaria === e.cat);
+    if (q) base = base.filter(j => llave(nombre(j)).includes(q));
+    let html;
+    if (e.modo === 'Por categoría' && !q && !e.cat) {
+      const extra = D.jug.map(j => j.categoria || '').filter(x => !CATS.includes(x));
+      html = caja([...CATS, ...new Set(extra)].map(cat => [cat, D.jug.filter(j => (j.categoria || '') === cat || j.categoria_secundaria === cat).length])
+        .filter(x => x[1]).map(([cat, n]) => fila(esc(corta(cat)), '', n + ' ›', `data-cat="${esc(cat)}"`)));
+    } else {
+      html = (e.cat ? `<button type="button" class="atras" data-cat="">‹ Categorías · ${esc(corta(e.cat))}</button>` : '') + caja(base.map(j => e.modo === 'Con adeudo'
+        ? filaJug(j, resumenJug(j), dinero(deuda(j)), 'mal')
+        : e.modo === 'Sin documentos' ? filaJug(j, `${corta(j.categoria)} · falta ${faltan(j).join(', ')}`, '›')
+          : filaJug(j, resumenJug(j) + (deuda(j) > 0 ? ' · debe ' + dinero(deuda(j)) : ''), '›')));
+    }
+    c.innerHTML = html;
+    c.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { e.cat = b.dataset.cat || null; listaJugadores(e); });
+    enlazarJugadores(c);
+  }
+  const enlazarJugadores = c => c.querySelectorAll('[data-jug]').forEach(b => b.onclick = () => ir('Ficha', { id: b.dataset.jug }));
+
+  function pinta() {
+    const e = actual(), raiz = $('adm');
+    const tab = pila[0].v, titulo = e.v === 'Ficha' ? 'Jugador' : e.v === 'Cuentas' ? 'Cuentas por aprobar' : e.v;
+    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${titulo}</b>${pila.length > 1 ? '<button type="button" data-volver>‹ Regresar</button>' : '<button type="button" data-recargar>Actualizar</button>'}</div></header>
+      <section>${VISTAS[e.v](e)}</section>
+      <nav>${TABS.map(t => `<button type="button" class="${t === tab ? 'on' : ''}" data-tab="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
+
+    const q = s => raiz.querySelectorAll(s);
+    q('[data-tab]').forEach(b => b.onclick = () => { pila = [{ v: b.dataset.tab }]; pinta(); });
+    q('[data-docs]').forEach(b => b.onclick = () => { pila = [{ v: 'Jugadores', modo: 'Sin documentos' }]; pinta(); });
+    q('[data-ver]').forEach(b => b.onclick = () => ir(b.dataset.ver));
+    q('[data-volver]').forEach(b => b.onclick = () => { pila.pop(); pinta(); });
+    q('[data-recargar]').forEach(b => b.onclick = async () => { b.disabled = true; try { await cargar(); pinta(); } catch (x) { alert('No se pudo actualizar.'); b.disabled = false; } });
+    q('[data-chip]').forEach(b => b.onclick = () => { e.modo = b.dataset.chip; e.cat = null; pinta(); });
+    q('[data-panel]').forEach(b => b.onclick = () => { location.href = '/temporada2026/admin_temporada.html?tab=' + b.dataset.panel; });
+    q('[data-cred]').forEach(b => b.onclick = () => { const j = D.jug.find(x => x.id === b.dataset.cred); verCredencial({ id: j.id, nombre: j.nombre, apellidos: j.apellidos, categoria: j.categoria, numero: j.numero_jugador, foto: j.foto_url }); });
+    q('[data-familia]').forEach(b => b.onclick = () => mostrar(false));
+    q('[data-salir]').forEach(b => b.onclick = () => $('bSalir').click());
+    q('[data-surtir]').forEach(b => b.onclick = async () => {
+      const p = D.ped.find(x => String(x.id) === b.dataset.surtir), sig = (p.estado_surtido || 'sin_ordenar') === 'ordenado' ? 'entregado' : 'ordenado';
+      if (!confirm(`¿Marcar el pedido de ${p.jugador_nombre} como ${sig}?`)) return;
+      b.disabled = true;
+      const { error } = await nube.rpc('admin_update_pedido_surtido', { p_pwd: '', p_id: p.id, p_estado: sig });
+      if (error) { alert('No se pudo guardar.'); b.disabled = false; return; }
+      p.estado_surtido = sig; pinta();
+    });
+    q('[data-sol]').forEach(card => {
+      const resolver = async jugador => {
+        const { error } = await nube.rpc('app_resolver_solicitud', { p_id: card.dataset.sol, p_jugador: jugador });
+        if (error) { alert('No se pudo guardar.'); return; }
+        D.sol = D.sol.filter(x => String(x.id) !== card.dataset.sol); pinta();
+      };
+      card.querySelector('[data-ok]').onclick = () => { const v = card.querySelector('select').value; v ? resolver(v) : alert('Elige al jugador antes de aprobar.'); };
+      card.querySelector('[data-no]').onclick = () => { if (confirm('¿Rechazar la solicitud?')) resolver(null); };
+    });
+    if (e.v === 'Jugadores') {
+      $('aBuscar').oninput = ev => { e.q = ev.target.value; listaJugadores(e); };
+      listaJugadores(e);
+    } else enlazarJugadores(raiz);
+    raiz.querySelector('section').scrollTop = 0;
+  }
+
+  // Cambia entre la vista de admin y la de familia (si el admin también tiene hijos).
+  function mostrar(admin) {
+    $('adm').hidden = !admin;
+    document.body.style.overflow = admin ? 'hidden' : '';
+    let volver = $('bAdmin');
+    if (!admin && !volver) {
+      volver = document.createElement('button');
+      volver.id = 'bAdmin'; volver.type = 'button'; volver.className = 'sec'; volver.textContent = '‹ Volver a administración'; volver.style.marginBottom = '12px';
+      volver.onclick = () => mostrar(true);
+      $('vInicio').prepend(volver);
+    }
+    if (volver) volver.hidden = admin;
+    scrollTo(0, 0);
+  }
+
+  window.vistaAdmin = async function (acceso, email) {
+    yo = acceso; correo = email;
+    if (!$('adm')) { const d = document.createElement('div'); d.id = 'adm'; d.hidden = true; document.body.appendChild(d); }
+    await cargar();
+    pila = [{ v: 'Resumen' }];
+    mostrar(true);
+    pinta();
+  };
+  window.cerrarAdmin = function () { D = null; const a = $('adm'); if (a) a.remove(); const v = $('bAdmin'); if (v) v.remove(); document.body.style.overflow = ''; };
+})();

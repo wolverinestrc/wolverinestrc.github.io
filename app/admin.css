@@ -1,0 +1,31 @@
+#adm{position:fixed;inset:0;z-index:10;background:#f2f4f8;display:flex;flex-direction:column}
+#adm header{background:#011e50;color:#fff;border-radius:0;margin:0;padding:max(14px,env(safe-area-inset-top)) 18px 12px}
+#adm .marca{height:30px;display:block;margin-bottom:10px}
+#adm header div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#adm header b{font-size:20px}
+#adm header button{width:auto;background:#ffffff22;border:0;border-radius:99px;padding:8px 14px;font-size:13px}
+#adm section{flex:1;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}
+#adm nav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #dfe4ee;padding:6px 0 max(8px,env(safe-area-inset-bottom))}
+#adm nav button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#667085;font-size:11px;font-weight:500;padding:4px 0}
+#adm nav button.on{color:#235498;font-weight:700}
+#adm svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#adm h2{margin:14px 2px 8px}
+#adm .ac{background:#fff;border-radius:14px;padding:2px 14px;margin-bottom:10px}
+#adm .af{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 0;background:none;border:0;border-top:1px solid #e4e7ee;border-radius:0;text-align:left;color:#14181f;font-size:15px;font-weight:400;text-decoration:none}
+#adm .af:first-child{border-top:0}
+#adm .af small{display:block;color:#5d6675;font-size:12.5px;margin-top:2px}
+#adm .af b{white-space:nowrap;text-align:right}
+#adm .mal{color:#b42318}#adm .bien{color:#067647}
+#adm .ag{background:#fff;border-radius:14px;padding:16px;margin-bottom:10px}
+#adm .ag strong{display:block;font-size:26px}#adm .ag span{color:#5d6675;font-size:13px}
+#adm .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#adm .ab{margin-bottom:10px}#adm .ab.sec{background:#fff;color:#235498}
+#adm .ac .ab,#adm .ac select{margin-bottom:12px}
+#adm input{margin:0 0 10px}
+#adm .chips{display:flex;gap:6px;overflow:auto;margin-bottom:10px}
+#adm .chips button{width:auto;white-space:nowrap;background:#fff;color:#14181f;border:1px solid #dfe4ee;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:500}
+#adm .chips button.on{background:#011e50;color:#fff}
+#adm .atras{width:auto;background:none;border:0;color:#235498;padding:0 0 10px;font-size:14px}
+#adm .anada{padding:14px 0;color:#5d6675;font-size:14px}
+#adm .persona{display:flex;gap:14px;align-items:center}
+#adm .persona b{display:block;font-size:17px}

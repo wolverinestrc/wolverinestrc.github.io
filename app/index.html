@@ -41,11 +41,18 @@
   .fila:first-of-type{border-top:0}.fila small{display:block;color:var(--suave);font-size:12px}
   .total{font-size:28px;font-weight:700;margin:4px 0 8px}.vencido{color:#a32d2d}.alcorriente{color:#175e31}
   .desglose{font-size:14px;line-height:1.7;margin:4px 0 14px}
+  /* Entrada con la W */
+  body.entrada{background:#011e50}body.entrada header{display:none}
+  body.entrada .marcas{display:block;text-align:center;margin:40px 0 24px}
+  body.entrada form button:not(.liga){background:#FFCB05;border-color:#FFCB05;color:#011e50}
+  .marcas{display:none}.marcas .w{width:150px;display:block;margin:0 auto 18px}.marcas .n{width:240px}
 </style>
+<link rel="stylesheet" href="/app/admin.css">
 </head>
 <body>
 <main>
   <header><h1>Wolverines</h1><p id="quien">Academia de flag football</p></header>
+  <div class="marcas"><img class="w" src="/app/w.png" alt=""><img class="n" src="/app/nombre.png" alt="Wolverines"></div>
   <div id="msg" class="msg" role="alert" hidden></div>
 
   <form id="vEntrar" class="card">
@@ -71,7 +78,6 @@
   </form>
 
   <section id="vInicio" hidden>
-    <div id="admin"></div>
     <div id="jugadores"></div>
     <div id="saldos"></div>
     <form id="vPago" class="card" hidden>
@@ -100,14 +106,18 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
 <script src="/jugadas-canvas.js"></script>
+<script src="/docs-privados.js"></script>
+<script src="/app/admin.js"></script>
 <script>
 const URL_SB='https://xaawoqyjavqcybafirri.supabase.co';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
 const nube=supabase.createClient(URL_SB,ANON,{auth:{storageKey:'wolverines-app-auth'}});
+// Para abrir documentos privados (docs-privados.js).
+window.docCredencial=async()=>({jwt:(await nube.auth.getSession()).data.session?.access_token});
 const $=id=>document.getElementById(id);
 const esc=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML.replace(/"/g,'&quot;');};
 const VISTAS=['vEntrar','vCrear','vNueva','vInicio'];
-function ver(v){VISTAS.forEach(x=>$(x).hidden=x!==v);}
+function ver(v){VISTAS.forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('entrada',v!=='vInicio');}
 function avisar(t,ok){const m=$('msg');m.textContent=t||'';m.className='msg'+(ok?' ok':'');m.hidden=!t;if(t)scrollTo(0,0);}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{avisar('');ver(b.dataset.ir);});
 async function ocupado(boton,fn){boton.disabled=true;try{await fn();}catch(e){avisar('Sin conexión. Inténtalo de nuevo.');}finally{boton.disabled=false;}}
@@ -284,26 +294,12 @@ async function inicio(){
   $('jugadores').querySelectorAll('[data-cred]').forEach(b=>b.onclick=()=>verCredencial(data.jugadores.find(j=>j.id===b.dataset.cred)));
   $('vLigar').hidden=data.admin||data.jugadores.length>0||data.pendiente;
   if(data.pendiente)avisar('Tu solicitud está en revisión.',true);
-  await Promise.all([panelAdmin(data.admin),cargarSaldos(),cargarAsistencia(),cargarJugadas()]);
+  if(data.admin){
+    try{await vistaAdmin(data,session.user.email);}
+    catch(e){avisar('No se pudo cargar la administración. Cierra la app y vuelve a abrirla.');}
+  }
+  await Promise.all([cargarSaldos(),cargarAsistencia(),cargarJugadas()]);
   avisoDePago();
-}
-
-async function panelAdmin(es){
-  const c=$('admin');c.innerHTML='';if(!es)return;
-  const [s,j]=await Promise.all([nube.rpc('app_solicitudes_pendientes'),nube.rpc('app_jugadores_para_ligar')]);
-  if(s.error||j.error){avisar('No se pudo cargar la administración.');return;}
-  const opciones='<option value="">Elige al jugador</option>'+j.data.map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${esc(x.categoria)}</option>`).join('');
-  c.innerHTML='<a class="boton" href="/temporada2026/admin_temporada.html">Abrir panel de administración</a><h2>Cuentas por aprobar</h2>'+(s.data.length?'':'<div class="card nota">No hay solicitudes pendientes.</div>')+
-    s.data.map(x=>`<div class="card" data-id="${x.id}"><p class="nota" style="margin-bottom:10px"><b>${esc(x.nombre_hijo)}</b><br>${esc(x.correo)}</p><select aria-label="Jugador">${opciones}</select><div style="display:flex;gap:8px;margin-top:10px"><button data-ok>Aprobar</button><button class="sec" data-no>Rechazar</button></div></div>`).join('');
-  c.querySelectorAll('[data-id]').forEach(card=>{
-    const resolver=async jugador=>{
-      const {error}=await nube.rpc('app_resolver_solicitud',{p_id:card.dataset.id,p_jugador:jugador});
-      if(error){avisar('No se pudo guardar.');return;}
-      await panelAdmin(true);
-    };
-    card.querySelector('[data-ok]').onclick=()=>{const v=card.querySelector('select').value;v?resolver(v):avisar('Elige al jugador antes de aprobar.');};
-    card.querySelector('[data-no]').onclick=()=>resolver(null);
-  });
 }
 
 $('vLigar').onsubmit=async e=>{e.preventDefault();
@@ -311,7 +307,7 @@ $('vLigar').onsubmit=async e=>{e.preventDefault();
   if(error){avisar('No se pudo enviar la solicitud.');return;}
   await inicio();
 };
-$('bSalir').onclick=async()=>{await nube.auth.signOut();['jugadores','saldos','asistencia','jugadas','admin'].forEach(x=>$(x).innerHTML='');avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
+$('bSalir').onclick=async()=>{await nube.auth.signOut();cerrarAdmin();['jugadores','saldos','asistencia','jugadas'].forEach(x=>$(x).innerHTML='');avisar('');$('quien').textContent='Academia de flag football';$('clave').value='';ver('vEntrar');};
 
 nube.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ver('vNueva'),0);});
 if(window.Capacitor)document.documentElement.classList.add('enapp');

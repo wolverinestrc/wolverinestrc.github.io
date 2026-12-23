@@ -917,6 +917,9 @@ async function loadData() {
     renderAnioFiltro();
     renderTable();
     document.getElementById('loading').style.display = 'none';
+    // La app abre el panel directo en una sección.
+    const pestana = new URLSearchParams(location.search).get('tab');
+    if (pestana && document.getElementById('section-' + pestana)) switchTab(pestana);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<div style="color:var(--red)">Error: ' + e.message + '</div>';
   }
