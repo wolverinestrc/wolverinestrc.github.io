@@ -119,7 +119,7 @@
       return caja(['Temporada 2027', 'Prospectos', 'Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
         '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"'), fila('Coach', '', null, 'data-como="coach"')]) +
         caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
-        caja([...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"')]);
+        caja([fila('Mandar aviso', 'Notificación a los teléfonos con la app', null, 'data-aviso="1"'), ...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"'), fila('Eliminar mi cuenta', '', null, 'data-elim="1"')]);
     },
 
     Ficha(e) {

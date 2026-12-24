@@ -177,7 +177,7 @@
       'Más'() {
         if (!S.sub) return caja(['Asistencia', 'Documentos', 'Tienda y pedidos', 'Jugadas del equipo'].map(t => fila(t, '', null, `data-sub="${t}"`))) +
           (S.real ? accesosDeHijas() : '') +
-          caja([fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"')]);
+          caja([fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"'), ...(S.real ? [fila('Eliminar mi cuenta', '', null, 'data-elim="1"')] : [])]);
         const d = S.datos[S.hijo];
         const cuerpo = S.sub === 'Asistencia' ? asistencia(d)
           : S.sub === 'Documentos' ? caja([['acta_nacimiento_url', 'Acta de nacimiento'], ['curp_documento_url', 'CURP'], ['seguro_medico_url', 'Seguro médico']].map(([k, t]) => fila(t, '', d.documentos[k] ? 'Entregado' : 'Falta', '', d.documentos[k] ? 'bien' : 'mal')))

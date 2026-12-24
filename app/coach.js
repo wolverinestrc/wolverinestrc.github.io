@@ -177,7 +177,7 @@
       return '<h2>Avisos</h2>' + caja(lista) + publicar +
         (S.otra ? caja([fila('Cambiar a ' + S.otra.texto.toLowerCase(), '', null, 'data-otra="1"')]) : '') +
         caja([`<a class="af" href="/wehunt/coach_login.html"><span>Portal completo<small>Depth chart, faltas, pólizas, evaluaciones y subir esquemas</small></span><b>›</b></a>`,
-          fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"')]);
+          fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"'), ...(S.real ? [fila('Eliminar mi cuenta', '', null, 'data-elim="1"')] : [])]);
     },
   };
 
