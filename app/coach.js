@@ -166,7 +166,7 @@
         const url = e.tipo === 'Video' ? e.link_externo : e.archivo_url;
         return `<a class="af" href="${esc(url || '#')}" target="_blank" rel="noopener"><span>${esc(e.titulo)}<small>${esc([e.tipo, e.descripcion].filter(Boolean).join(' · '))}</small></span><b>Ver</b></a>`;
       });
-      const crear = S.real ? caja(['<a class="af" href="/jugadas-lista.html?app=1"><span>Crear o editar jugadas<small>Dibuja formaciones y rutas</small></span><b>›</b></a>']) : '';
+      const crear = caja(['<a class="af" href="/jugadas-lista.html?app=1"><span>Crear o editar jugadas<small>Dibuja formaciones y rutas</small></span><b>›</b></a>']);
       return '<h2>Jugadas</h2>' + crear + (S.libros.map((p, i) => `<details class="ac" data-libro="${i}"><summary>${esc(p.nombre)} · ${esc(p.equipo)}</summary>` +
         p.jugadas.map((x, n) => `<p class="anada">${x.tipo === 'ofensiva' ? 'Ofensiva' : 'Defensiva'} ${x.numero ?? ''} · ${esc(x.nombre)}</p><div class="campo" id="co-campo-${i}-${n}"></div>`).join('') + '</details>').join('') || caja([])) +
         '<h2>Esquemas y videos</h2>' + caja(esquemas);
