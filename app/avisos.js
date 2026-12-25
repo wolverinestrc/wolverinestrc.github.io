@@ -62,5 +62,18 @@
     };
     document.body.appendChild(d);
   }
-  document.addEventListener('click', e => { if (e.target.closest('[data-aviso]')) mandar(); });
+  // Administración: marcador de mentira, solo a su propio teléfono.
+  let paso = 0;
+  async function probar() {
+    const { data: { session } } = await nube.auth.getSession();
+    const r = await fetch(URL_SB + '/functions/v1/avisos', { method: 'POST',
+      headers: { apikey: ANON, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: 'prueba', paso: ++paso }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!j.ok) alert(j.error || 'No se pudo enviar.');
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-aviso]')) mandar();
+    if (e.target.closest('[data-prueba]')) probar();
+  });
 })();
