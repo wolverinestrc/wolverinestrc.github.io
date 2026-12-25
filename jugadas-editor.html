@@ -71,7 +71,7 @@
     <button class="btn" style="margin-left:auto" onclick="cancelarRuta()">✕</button>
     <button class="btn btn-primary" onclick="terminarRuta()" style="border-radius:50%;width:34px;height:34px;padding:0">✓</button>
   </div>
-  <p id="avisoRuta" style="display:none;color:#666;font-size:13px;margin-bottom:12px">Haz clic en el campo para ir agregando los puntos de la ruta, y presiona ✓ cuando acabes.</p>
+  <p id="avisoRuta" style="display:none;color:#666;font-size:13px;margin-bottom:12px">Toca el campo para ir agregando los puntos de la ruta, y presiona ✓ cuando acabes.</p>
 
   <div class="card">
     <h3 style="font-size:15px;margin-bottom:8px">Jugadores</h3>
@@ -84,11 +84,14 @@
 </div>
 
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
-<script src="jugadas-canvas.js"></script>
+<script src="jugadas-canvas.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // Mismo storageKey que wehunt/coach_hub.html y jugadas-lista.html: comparte la sesión del coach.
-const sb = supabase.createClient('https://xaawoqyjavqcybafirri.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0', { auth: { storageKey: 'wolverines-coach-auth', persistSession: true, autoRefreshToken: true } });
+// Abierto desde la app (?app=1): usa la sesión de la app. Se recuerda entre lista y editor.
+if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('jugadasApp','1');
+const DESDE_APP=sessionStorage.getItem('jugadasApp')==='1';
+const sb = supabase.createClient('https://xaawoqyjavqcybafirri.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0', { auth: { storageKey: DESDE_APP ? 'wolverines-app-auth' : 'wolverines-coach-auth', persistSession: true, autoRefreshToken: true } });
 const COLORES=['#f28c28','#8e44ad','#16a085','#2980b9','#c0392b','#f1c40f','#7f8c8d'];
 const LETRAS=['X','Y','Z','C','Q','H','T','W'];
 const POSICIONES_NOTA=['Q','X','Y','Z','C'];
@@ -125,7 +128,8 @@ async function init(){
   document.getElementById('idPersonalizado').value=item.id_personalizado||'';
   renderNotasPosicion();
   campo=JugadasCanvas.crearCampo(document.getElementById('campo'),{
-    escala:1,
+    // El campo mide 400 de ancho; en teléfonos se reduce para que quepa.
+    escala:Math.min(1,(document.getElementById('campo').clientWidth||400)/400),
     onClickCampo:clickEnCampo,
   });
   redibujar();

@@ -74,11 +74,11 @@ window.JugadasCanvas = (function () {
     const layer = new Konva.Layer();
     stage.add(layer);
     if (opciones.onClickCampo) {
-      stage.on('click', () => {
+      stage.on('click tap', () => {
         const punto = stage.getPointerPosition();
         if (!punto) return;
         const offsetX = (anchoLogico - CAMPO_ANCHO) / 2;
-        opciones.onClickCampo(punto.x - offsetX, punto.y);
+        opciones.onClickCampo(punto.x / stage.scaleX() - offsetX, punto.y / stage.scaleY());
       });
     }
     return { stage, layer, anchoLogico, escala };
@@ -132,7 +132,7 @@ window.JugadasCanvas = (function () {
         g.on('dragend', () => extras.onMoverJugador(j.id, g.x(), g.y()));
       }
       if (extras.onSeleccionarJugador) {
-        g.on('click', (e) => { e.cancelBubble = true; extras.onSeleccionarJugador(j.id); });
+        g.on('click tap', (e) => { e.cancelBubble = true; extras.onSeleccionarJugador(j.id); });
       }
       grupo.add(g);
     });

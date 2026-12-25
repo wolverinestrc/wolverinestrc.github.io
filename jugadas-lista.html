@@ -98,13 +98,16 @@
 </div>
 
 <script src="https://unpkg.com/konva@9/konva.min.js"></script>
-<script src="jugadas-canvas.js"></script>
+<script src="jugadas-canvas.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL='https://xaawoqyjavqcybafirri.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYXdvcXlqYXZxY3liYWZpcnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1Mzg4MjcsImV4cCI6MjEwMTExNDgyN30.TdLuimBVQIILaaW0UtZDHDSoDpDomwmL6RbG-K-GDZ0';
 // Mismo storageKey que wehunt/coach_hub.html: un coach que ya inició sesión ahí entra aquí sin loguearse de nuevo.
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'wolverines-coach-auth', persistSession: true, autoRefreshToken: true } });
+// Abierto desde la app (?app=1): usa la sesión de la app. Se recuerda entre lista y editor.
+if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('jugadasApp','1');
+const DESDE_APP=sessionStorage.getItem('jugadasApp')==='1';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: DESDE_APP ? 'wolverines-app-auth' : 'wolverines-coach-auth', persistSession: true, autoRefreshToken: true } });
 // Mismo catálogo que temporada2026/admin_temporada.html — una categoría = un equipo para efectos de este editor.
 const CATEGORIAS=['U6 (2020-2021)','U8 (2018-2019)','U10 (2016-2017)','U12 Femenil (2014-2015)','U12 Varonil (2014-2015)','U14 (2012-2013)','U16 (2010-2011)','U18 (2008-2009)','Libre','Moms +30'];
 let yo=null, libros=[], libroActual=null, jugadas=[], filtroTipo='ofensiva';
@@ -113,16 +116,23 @@ function esc(s){const d=document.createElement('div');d.textContent=s==null?'':S
 function showError(m){const b=document.getElementById('errBox');b.textContent='⚠️ '+m;b.style.display='block';window.scrollTo({top:0,behavior:'smooth'});}
 function vista(id){['viewLogin','viewEquipos','viewLibro'].forEach(v=>document.getElementById(v).classList.toggle('active',v===id));}
 
-// Mismo criterio que WeHunt: cualquier cuenta dada de alta como coach ahí
-// (correo @coaches.wolverines.mx) entra aquí también, sin alta aparte.
-function esCoachWeHunt(email){return !!email && email.toLowerCase().endsWith('@coaches.wolverines.mx');}
+// Entran los coaches dados de alta y administración. La base de datos valida lo mismo.
+async function tienePermiso(){
+  const [c,a]=await Promise.all([sb.rpc('es_coach_wehunt'),sb.rpc('app_es_admin')]);
+  return c.data===true||a.data===true;
+}
 async function init(){
+  if(DESDE_APP){
+    const salir=document.getElementById('btnLogout');
+    salir.insertAdjacentHTML('beforebegin','<a class="btn btn-ghost btn-sm" href="/app/" style="text-decoration:none">← App</a>');
+    salir.remove();
+  }
   const {data:{session}}=await sb.auth.getSession();
   if(!session)return;
   // No cerrar la sesión aquí: es la misma de WeHunt (comparten storageKey),
   // y una jugadora o visitante sin acceso no debe perder su sesión de WeHunt
   // solo por pasar por esta página.
-  if(esCoachWeHunt(session.user.email))await showDash(session.user);
+  if(await tienePermiso())await showDash(session.user);
   else showError('Esta cuenta no tiene acceso al editor de jugadas.');
 }
 async function login(){
@@ -133,7 +143,7 @@ async function login(){
   const {data,error}=await sb.auth.signInWithPassword({email:correo,password:document.getElementById('loginPass').value});
   btn.disabled=false;btn.textContent='Iniciar sesión';
   if(error){showError('Usuario o contraseña incorrectos.');return;}
-  if(!esCoachWeHunt(data.user.email)){await sb.auth.signOut();showError('Esta cuenta no tiene acceso al editor de jugadas.');return;}
+  if(!(await tienePermiso())){await sb.auth.signOut();showError('Esta cuenta no tiene acceso al editor de jugadas.');return;}
   await showDash(data.user);
 }
 async function logout(){await sb.auth.signOut();vista('viewLogin');document.getElementById('btnLogout').style.display='none';}
@@ -141,7 +151,7 @@ async function showDash(user){
   yo=user;
   document.getElementById('errBox').style.display='none';
   document.getElementById('quien').textContent=user.email;
-  document.getElementById('btnLogout').style.display='';
+  const bs=document.getElementById('btnLogout');if(bs)bs.style.display='';
   document.getElementById('selEquipo').innerHTML=CATEGORIAS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
   vista('viewEquipos');
   const libroParam=new URLSearchParams(location.search).get('libro');
