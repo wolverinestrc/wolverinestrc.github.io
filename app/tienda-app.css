@@ -1,0 +1,61 @@
+/* La tienda dentro de la app (?app=1). La tienda pública no usa nada de esto. */
+html.enapp{--fondo:#f2f4f8;--caja:#fff;--linea:#dfe4ee;--texto:#14181f;--suave:#5d6675;--acento:#235498;--tab:#fff;--azul:#235498;--oro:#FFCB05}
+html.enapp.oscuro{--fondo:#0b1228;--caja:#172142;--linea:#2b3760;--texto:#fff;--suave:#9fadd0;--acento:#8fb8ff;--tab:#141d3b;color-scheme:dark}
+html.enapp body{background:var(--fondo);color:var(--texto);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+html.enapp nav:not(.barra-app),html.enapp .shop-header{display:none}
+
+html.enapp .hola{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 18px 8px}
+html.enapp .hola small{display:block;font-size:14px;font-weight:500;color:var(--suave)}
+html.enapp .hola h1{font-size:28px;font-weight:800;line-height:1.15}
+html.enapp .hola .avatar{width:52px;height:52px;border-radius:50%;background:#011e50;border:2.5px solid var(--oro);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+html.enapp .hola .avatar img{width:74%}
+html.enapp .filtros{display:flex;gap:6px;overflow-x:auto;padding:4px 18px 2px}
+html.enapp .filtros button{white-space:nowrap;background:var(--caja);color:var(--texto);border:1px solid var(--linea);border-radius:99px;padding:9px 15px;font:600 13px 'Montserrat',sans-serif}
+html.enapp .filtros button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+
+html.enapp .products{padding:12px 18px;gap:12px;grid-template-columns:1fr;max-width:520px;margin:0 auto}
+html.enapp .product{background:var(--caja);border:0;border-radius:22px;transition:none;transform:none;box-shadow:none}
+html.enapp .product[hidden]{display:none}
+html.enapp .product-img{aspect-ratio:4/3;background:#fff;margin:10px 10px 0;border-radius:16px}
+html.enapp .product:hover .product-img img{transform:none}
+html.enapp .product-tag{background:var(--oro);color:#011e50;border-radius:99px}
+html.enapp .product-info{padding:16px}
+html.enapp .product-cat{color:var(--acento)}
+html.enapp .product-name{font-family:'Montserrat',sans-serif;font-size:19px;font-weight:800;letter-spacing:0;color:var(--texto);line-height:1.2;margin-bottom:4px}
+html.enapp .product-price{font-size:24px;font-weight:800;color:var(--acento);margin-bottom:14px}
+html.enapp .size-label{color:var(--suave)}
+html.enapp .size-tab,html.enapp .size-btn{background:var(--caja);color:var(--texto);border-color:var(--linea);border-radius:10px}
+html.enapp .size-tab.active,html.enapp .size-btn.selected{background:var(--azul);border-color:var(--azul);color:#fff}
+html.enapp input,html.enapp select{background:var(--caja)!important;color:var(--texto);border:1px solid var(--linea)!important;border-radius:12px;font-size:16px!important}
+html.enapp .add-btn,html.enapp .checkout-btn,html.enapp .checkout-submit{border-radius:14px;letter-spacing:0;text-transform:none;font-size:15px;font-weight:700}
+html.enapp .checkout-submit{background:var(--oro);color:#011e50}
+
+/* Carrito y datos de la compra */
+html.enapp .cart-drawer{background:var(--fondo);height:100%}
+html.enapp .cart-header{background:var(--fondo);color:var(--texto);padding-top:calc(18px + env(safe-area-inset-top))}
+html.enapp .cart-header h2,html.enapp .checkout-modal-header h2{font-family:'Montserrat',sans-serif;font-size:24px;font-weight:800;letter-spacing:0}
+html.enapp .cart-close{color:var(--texto)}
+html.enapp .cart-item{background:var(--caja);border:0;border-radius:18px;padding:14px;margin-bottom:10px}
+html.enapp .cart-item-img{background:#fff;border-radius:12px}
+html.enapp .cart-item-name{color:var(--texto)}
+html.enapp .cart-item-meta,html.enapp .cart-empty,html.enapp .cart-total .lbl,html.enapp .cart-item-remove{color:var(--suave)}
+html.enapp .cart-item-price,html.enapp .cart-total .val{color:var(--acento)}
+html.enapp .cart-total .val{font-family:'Montserrat',sans-serif;font-size:30px;font-weight:800}
+html.enapp .qty-btn{background:var(--caja);color:var(--acento);border-color:var(--linea);border-radius:8px}
+html.enapp .cart-footer{background:var(--caja);border-top:1px solid var(--linea);padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+html.enapp .checkout-overlay{align-items:flex-end;padding:env(safe-area-inset-top) 0 0}
+html.enapp .checkout-modal{background:var(--fondo);border-radius:24px 24px 0 0;max-height:92vh;padding-bottom:env(safe-area-inset-bottom)}
+html.enapp .checkout-modal-header{background:var(--fondo);color:var(--texto);padding:22px 24px 0}
+html.enapp .checkout-field label{color:var(--suave)}
+html.enapp .pay-opt{background:var(--caja);border-color:var(--linea);border-radius:14px}
+html.enapp .pay-opt.selected{border-color:var(--azul);background:var(--caja)}
+html.enapp .checkout-modal-close{background:none;color:var(--acento);text-transform:none;letter-spacing:0;font-size:15px}
+html.enapp .toast{bottom:calc(110px + env(safe-area-inset-bottom));background:var(--azul);white-space:nowrap}
+
+/* Barra inferior */
+html.enapp .barra-app{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:150;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;justify-content:initial;background:var(--tab);border:0;border-top:1px solid var(--linea);box-shadow:none;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+html.enapp .barra-app a,html.enapp .barra-app button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--suave);font:600 11px 'Montserrat',sans-serif;text-decoration:none;position:relative}
+html.enapp .barra-app svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.enapp .barra-app .centro i{display:flex;width:56px;height:56px;margin-top:-30px;border-radius:50%;background:var(--oro);color:#011e50;border:4px solid var(--tab);align-items:center;justify-content:center}
+html.enapp .barra-app .centro svg{width:26px;height:26px}
+html.enapp .barra-app .cart-count{top:-34px;right:calc(50% - 34px);background:#b42318}

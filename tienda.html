@@ -91,18 +91,13 @@
   .checkout-modal-close{background:var(--blue-xs);border:none;color:var(--gray);font-family:'Montserrat',sans-serif;padding:14px;width:100%;cursor:pointer;font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:12px}
   .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--dark);color:white;padding:14px 28px;border-radius:8px;font-size:13px;font-weight:700;z-index:400;opacity:0;transition:all .3s}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-  .volver-app{display:none}
-  body.enapp nav{padding:env(safe-area-inset-top) 16px 0;height:calc(64px + env(safe-area-inset-top))}
-  body.enapp .nav-brand{pointer-events:none}
-  body.enapp .nav-links{gap:10px}body.enapp .nav-links a{display:none}
-  body.enapp .nav-links a.volver-app{display:block;font-size:13px;color:var(--blue);border:1px solid var(--border);border-radius:99px;padding:10px 14px}
-  body.enapp .nav-name{font-size:18px}
-  body.enapp .cart-header{padding-top:calc(24px + env(safe-area-inset-top))}
-  body.enapp .cart-footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-  body.enapp .cart-drawer{height:100%}
-  body.enapp .shop-header{padding:28px 20px}
   @media(max-width:700px){nav{padding:0 20px}.products{padding:24px 16px;grid-template-columns:1fr}.shop-header{padding:40px 20px}.shop-header h1{font-size:44px}.cart-drawer{width:100vw}}
+  /* Teléfono: que el carrito no se salga de la pantalla */
+  @media(max-width:500px){nav{padding:0 14px}.nav-links{gap:14px;flex-shrink:0}.nav-links a[href$="#summer-camp"]{display:none}.nav-brand{min-width:0;gap:8px}.nav-logo{width:38px;height:38px}.nav-name{font-size:18px;letter-spacing:1px;white-space:nowrap}.cart-btn{flex-shrink:0}}
 </style>
+<script>if(new URLSearchParams(location.search).has('app')||sessionStorage.getItem('tiendaApp')==='1')document.documentElement.classList.add('enapp');</script>
+<script src="/app/tema.js?v=1"></script>
+<link rel="stylesheet" href="/app/tienda-app.css?v=1">
 </head>
 <body>
 
@@ -114,7 +109,6 @@
   <div class="nav-links">
     <a href="https://wolverines.mx">Inicio</a>
     <a href="https://wolverines.mx/#summer-camp">Summer Camp</a>
-    <a href="/app/" class="volver-app">‹ App</a>
     <button class="cart-btn" onclick="toggleCart()">🛒<span class="cart-count" id="cart-count" style="display:none">0</span></button>
   </div>
 </nav>
@@ -516,7 +510,7 @@ let HIJOS = [];
 function jugadorElegido(){ return HIJOS.find(j => j.id === document.getElementById('co-jugador').value) || null; }
 if (DESDE_APP) {
   sessionStorage.setItem('tiendaApp', '1');
-  document.body.classList.add('enapp');
+  const s = document.createElement('script'); s.src = '/app/tienda-app.js?v=1'; document.body.appendChild(s);
   (async () => {
     const cuenta = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'wolverines-app-auth' } });
     const { data: { session } } = await cuenta.auth.getSession();
