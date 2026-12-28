@@ -175,7 +175,7 @@
     'Más'() {
       const lista = S.anuncios.map(a => fila(esc(a.titulo), esc(a.mensaje), ''));
       const publicar = S.real ? '<h2>Publicar aviso al equipo</h2><div class="ac" style="padding:14px"><label>Título<input id="avTitulo"></label><label>Mensaje<textarea id="avTexto" rows="4"></textarea></label><button type="button" class="ab sec" id="avPublicar">Publicar</button></div>' : '';
-      return UI.apariencia() + '<h2>Avisos</h2>' + caja(lista) + publicar +
+      return UI.apariencia() + caja(['<a class="af" href="/tienda.html?app=1"><span>Tienda<small>Uniformes y accesorios</small></span><b>›</b></a>']) + '<h2>Avisos</h2>' + caja(lista) + publicar +
         (S.otra ? caja([fila('Cambiar a ' + S.otra.texto.toLowerCase(), '', null, 'data-otra="1"')]) : '') +
         caja([`<a class="af" href="/wehunt/coach_login.html"><span>Portal completo<small>Depth chart, faltas, pólizas, evaluaciones y subir esquemas</small></span><b>›</b></a>`,
           fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"'), ...(S.real ? [fila('Eliminar mi cuenta', '', null, 'data-elim="1"')] : [])]);

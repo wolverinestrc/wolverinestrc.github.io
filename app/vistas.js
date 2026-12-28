@@ -160,7 +160,7 @@
           (total ? '<button type="button" class="ab" data-tabv="Pagos">Ver pagos</button>' : '') +
           titulo('Accesos') + UI.mosaicos([['Pagos', 'Saldo y temporada', '#1d9a55', 'pagos', 'data-tabv="Pagos"'], ['Credencial', 'Con QR y Wallet', '#235498', 'credencial', 'data-tabv="Credencial"'],
             sub('Asistencia', 'De este mes', '#7c3aed', 'asistencia'), sub('Documentos', 'Acta, CURP y seguro', '#0f766e', 'documentos'),
-            sub('Tienda y pedidos', 'Uniformes', '#be185d', 'tienda'), sub('Jugadas del equipo', 'Playbook', '#b45309', 'jugadas')]) +
+            ['Tienda', 'Comprar uniformes', '#be185d', 'tienda', 'href="/tienda.html?app=1"'], sub('Jugadas del equipo', 'Playbook', '#b45309', 'jugadas')]) +
           titulo('Mis hijos') + caja(S.hijos.map((h, i) => fila(esc(nombre(h)), esc(corta(h.categoria)), null, `data-hijo="${i}"`))) +
           avisos(S.datos[S.hijo]) + titulo('Lo que sigue') + caja(sig.map(filaJuego));
       },
@@ -185,7 +185,7 @@
         const d = S.datos[S.hijo];
         const cuerpo = S.sub === 'Asistencia' ? asistencia(d)
           : S.sub === 'Documentos' ? caja([['acta_nacimiento_url', 'Acta de nacimiento'], ['curp_documento_url', 'CURP'], ['seguro_medico_url', 'Seguro médico']].map(([k, t]) => fila(t, '', d.documentos[k] ? 'Entregado' : 'Falta', '', d.documentos[k] ? 'bien' : 'mal')))
-            : S.sub === 'Tienda y pedidos' ? caja(d.pedidos.map(p => fila(esc((p.items || []).map(i => `${i.cantidad}× ${i.producto}`).join(', ')), esc(p.estado_surtido === 'entregado' ? 'Entregado' : 'En proceso'), dinero(p.total || 0))))
+            : S.sub === 'Tienda y pedidos' ? '<a class="boton" style="margin-bottom:10px" href="/tienda.html?app=1">Comprar en la tienda</a>' + caja(d.pedidos.map(p => fila(esc((p.items || []).map(i => `${i.cantidad}× ${i.producto}`).join(', ')), esc(p.estado_surtido === 'entregado' ? 'Entregado' : 'En proceso'), dinero(p.total || 0))))
               : playbook(d);
         return `<button type="button" class="atras" data-sub="">‹ ${esc(S.sub)}</button>` + chipsHijos() + cuerpo;
       },

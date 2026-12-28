@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tienda Oficial – Wolverines TRC</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +91,16 @@
   .checkout-modal-close{background:var(--blue-xs);border:none;color:var(--gray);font-family:'Montserrat',sans-serif;padding:14px;width:100%;cursor:pointer;font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:12px}
   .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--dark);color:white;padding:14px 28px;border-radius:8px;font-size:13px;font-weight:700;z-index:400;opacity:0;transition:all .3s}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .volver-app{display:none}
+  body.enapp nav{padding:env(safe-area-inset-top) 16px 0;height:calc(64px + env(safe-area-inset-top))}
+  body.enapp .nav-brand{pointer-events:none}
+  body.enapp .nav-links{gap:10px}body.enapp .nav-links a{display:none}
+  body.enapp .nav-links a.volver-app{display:block;font-size:13px;color:var(--blue);border:1px solid var(--border);border-radius:99px;padding:10px 14px}
+  body.enapp .nav-name{font-size:18px}
+  body.enapp .cart-header{padding-top:calc(24px + env(safe-area-inset-top))}
+  body.enapp .cart-footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  body.enapp .cart-drawer{height:100%}
+  body.enapp .shop-header{padding:28px 20px}
   @media(max-width:700px){nav{padding:0 20px}.products{padding:24px 16px;grid-template-columns:1fr}.shop-header{padding:40px 20px}.shop-header h1{font-size:44px}.cart-drawer{width:100vw}}
 </style>
 </head>
@@ -104,6 +114,7 @@
   <div class="nav-links">
     <a href="https://wolverines.mx">Inicio</a>
     <a href="https://wolverines.mx/#summer-camp">Summer Camp</a>
+    <a href="/app/" class="volver-app">‹ App</a>
     <button class="cart-btn" onclick="toggleCart()">🛒<span class="cart-count" id="cart-count" style="display:none">0</span></button>
   </div>
 </nav>
@@ -132,6 +143,7 @@
   <div class="checkout-modal">
     <div class="checkout-modal-header"><h2>Finalizar Compra</h2></div>
     <div class="checkout-modal-body">
+      <div class="checkout-field" id="co-jugador-campo" hidden><label>¿Para qué jugador es?</label><select id="co-jugador"></select></div>
       <div class="checkout-field"><label>Nombre completo</label><input type="text" id="co-name" placeholder="Tu nombre"></div>
       <div class="checkout-field"><label>Teléfono</label><input type="tel" id="co-phone" placeholder="871 000 0000"></div>
       <div class="checkout-field"><label>Email</label><input type="email" id="co-email" placeholder="tu@email.com"></div>
@@ -413,8 +425,8 @@ async function guardarPedidoTienda(name, phone, email, total) {
   const pedidoId = crypto.randomUUID();
   const { error } = await sb.from('pedidos_tienda').insert({
     id: pedidoId,
-    jugador_id: null,
-    jugador_nombre: name,
+    jugador_id: jugadorElegido()?.id || null,
+    jugador_nombre: jugadorElegido()?.nombre || name,
     tutor_nombre: name,
     tutor_telefono: phone,
     tutor_email: email,
@@ -437,6 +449,7 @@ async function submitOrder() {
   const delivery = document.getElementById('co-delivery').value;
   const pay = document.querySelector('input[name="pay"]:checked').value;
   if (!name||!phone||!email) { showToast('⚠️ Completa todos los campos'); return; }
+  if (document.getElementById('co-jugador').value === 'elige') { showToast('⚠️ Elige para qué jugador es'); return; }
 
   const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
 
@@ -496,6 +509,29 @@ function showToast(msg){
 }
 
 renderProducts();
+
+// Dentro de la app (?app=1): botón para regresar y el pedido queda ligado al jugador.
+const DESDE_APP = new URLSearchParams(location.search).has('app') || sessionStorage.getItem('tiendaApp') === '1';
+let HIJOS = [];
+function jugadorElegido(){ return HIJOS.find(j => j.id === document.getElementById('co-jugador').value) || null; }
+if (DESDE_APP) {
+  sessionStorage.setItem('tiendaApp', '1');
+  document.body.classList.add('enapp');
+  (async () => {
+    const cuenta = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'wolverines-app-auth' } });
+    const { data: { session } } = await cuenta.auth.getSession();
+    if (!session) return;
+    if (!/@(coaches|jugadoras)\.wolverines\.mx$/.test(session.user.email)) document.getElementById('co-email').value = session.user.email;
+    const { data } = await cuenta.rpc('app_mi_acceso');
+    HIJOS = (data?.jugadores || []).map(j => ({ id: j.id, nombre: `${j.nombre} ${j.apellidos}`.trim() }));
+    if (!HIJOS.length) return;
+    const sel = document.getElementById('co-jugador');
+    // Desde la app siempre es para un jugador; con un solo hijo queda elegido.
+    if (HIJOS.length > 1) sel.add(new Option('Elige…', 'elige'));
+    HIJOS.forEach(j => sel.add(new Option(j.nombre, j.id)));
+    document.getElementById('co-jugador-campo').hidden = false;
+  })();
+}
 
 (function checkPaymentReturn(){
   const params = new URLSearchParams(window.location.search);
