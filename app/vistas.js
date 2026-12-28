@@ -7,8 +7,8 @@
     Credencial: 'M4 4h16v16H4zM9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 17c2-3 8-3 10 0', 'Más': 'M5 12h.01M12 12h.01M19 12h.01',
   };
   const MENUS = {
-    papas: ['Inicio', 'Pagos', 'Calendario', 'Credencial', 'Más'],
-    jugadora: ['Inicio', 'Calendario', 'Playbook', 'Progreso', 'Credencial'],
+    papas: ['Inicio', 'Pagos', 'Credencial', 'Calendario', 'Más'],
+    jugadora: ['Inicio', 'Calendario', 'Credencial', 'Playbook', 'Progreso'],
   };
   let S = null; // { real, rol, hijos, datos, tab, hijo, sub }
   // Se toma al usarlo: este archivo carga antes de que la página defina $.
@@ -155,8 +155,12 @@
       Inicio() {
         const total = S.datos.reduce((s, d) => s + vencido(d), 0);
         const sig = juegos(S.hijos.map((_, i) => i)).slice(0, 3);
-        return confirmacion() + grande(total ? dinero(total) : 'Al corriente', total ? 'saldo vencido' : 'sin pagos vencidos', total ? 'mal' : 'bien') +
+        const sub = (t, s, c, i) => [t, s, c, i, `data-atajo="${t}"`];
+        return UI.juego(juegos(S.hijos.map((_, i) => i)), 'data-tabv="Calendario"') + confirmacion() + grande(total ? dinero(total) : 'Al corriente', total ? 'saldo vencido' : 'sin pagos vencidos', total ? 'mal' : 'bien') +
           (total ? '<button type="button" class="ab" data-tabv="Pagos">Ver pagos</button>' : '') +
+          titulo('Accesos') + UI.mosaicos([['Pagos', 'Saldo y temporada', '#1d9a55', 'pagos', 'data-tabv="Pagos"'], ['Credencial', 'Con QR y Wallet', '#235498', 'credencial', 'data-tabv="Credencial"'],
+            sub('Asistencia', 'De este mes', '#7c3aed', 'asistencia'), sub('Documentos', 'Acta, CURP y seguro', '#0f766e', 'documentos'),
+            sub('Tienda y pedidos', 'Uniformes', '#be185d', 'tienda'), sub('Jugadas del equipo', 'Playbook', '#b45309', 'jugadas')]) +
           titulo('Mis hijos') + caja(S.hijos.map((h, i) => fila(esc(nombre(h)), esc(corta(h.categoria)), null, `data-hijo="${i}"`))) +
           avisos(S.datos[S.hijo]) + titulo('Lo que sigue') + caja(sig.map(filaJuego));
       },
@@ -175,7 +179,7 @@
       Calendario: () => titulo('Juegos') + caja(juegos(S.hijos.map((_, i) => i)).map(filaJuego)),
       Credencial: () => chipsHijos() + credencial(S.hijos[S.hijo]),
       'Más'() {
-        if (!S.sub) return caja(['Asistencia', 'Documentos', 'Tienda y pedidos', 'Jugadas del equipo'].map(t => fila(t, '', null, `data-sub="${t}"`))) +
+        if (!S.sub) return UI.apariencia() + caja(['Asistencia', 'Documentos', 'Tienda y pedidos', 'Jugadas del equipo'].map(t => fila(t, '', null, `data-sub="${t}"`))) +
           (S.real ? accesosDeHijas() : '') +
           caja([fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"'), ...(S.real ? [fila('Eliminar mi cuenta', '', null, 'data-elim="1"')] : [])]);
         const d = S.datos[S.hijo];
@@ -190,9 +194,9 @@
       Inicio() {
         const d = S.datos[0], g = juegos([0]).find(x => !x.pospuesto && (!x.fecha || x.fecha >= hoy()));
         const n = d.jugadas.reduce((s, p) => s + p.jugadas.length, 0);
-        return grande(g ? esc([g.dia, g.hora].filter(Boolean).join(' ')) : 'Sin juego', g ? esc([g.partido, g.campo].filter(Boolean).join(' · ')) : 'No hay juegos publicados') +
+        return UI.juego(juegos([0]), 'data-tabv="Calendario"') +
           avisos(d) + titulo('Mi mes') + `<div class="dos">${grande(d.asistencia.mes, 'asistencias')}${grande(d.asistencia.retardos, 'retardos en total')}</div>` +
-          titulo('Mi equipo') + caja([fila('Playbook', `${n} jugadas · ${d.esquemas.length} esquemas`, null, 'data-tabv="Playbook"')]);
+          titulo('Accesos') + UI.mosaicos([['Playbook', `${n} jugadas · ${d.esquemas.length} esquemas`, '#b45309', 'jugadas', 'data-tabv="Playbook"'], ['Progreso', 'Asistencia y físicas', '#7c3aed', 'progreso', 'data-tabv="Progreso"']]) + UI.apariencia();
       },
       Calendario: () => titulo('Juegos') + caja(juegos([0]).map(filaJuego)),
       Playbook: () => playbook(S.datos[0]),
@@ -223,9 +227,11 @@
 
   function pintar() {
     const raiz = $('adm'), tabs = MENUS[S.rol];
-    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${S.tab}</b><span>${S.real && cambio ? '<button type="button" data-cambio>Coach</button> ' : ''}<button type="button" ${S.real && S.rol === 'papas' ? 'data-recargar="1">Actualizar' : `data-fin="1">${S.real ? 'Cerrar sesión' : 'Salir de la vista'}`}</button></span></div></header>
+    const yo = S.hijos[S.rol === 'papas' ? S.hijo : 0], inicio = S.tab === 'Inicio';
+    const botones = `${S.real && cambio ? '<button type="button" data-cambio>Coach</button> ' : ''}<button type="button" ${S.real && S.rol === 'papas' ? 'data-recargar="1">Actualizar' : `data-fin="1">${S.real ? 'Cerrar sesión' : 'Salir de la vista'}`}</button>`;
+    raiz.innerHTML = `<header>${UI.cabeza({ saludo: inicio ? 'Hola,' : 'Wolverines', titulo: !inicio ? S.tab : S.rol === 'papas' ? 'Familia ' + String(yo.apellidos || '').split(' ')[0] : yo.nombre, foto: yo.foto_url, botones: inicio || !S.real ? botones : '' })}</header>
       <section>${S.real ? '' : `<p class="previa">Vista previa de ${S.rol === 'papas' ? 'papás' : 'jugadora'} · ${esc(nombre(S.hijos[S.rol === 'papas' ? S.hijo : 0]))}</p>`}${PANTALLAS[S.rol][S.tab]()}</section>
-      <nav>${tabs.map(t => `<button type="button" class="${t === S.tab ? 'on' : ''}" data-tabv="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
+      <nav>${tabs.map(t => { const svg = `<svg viewBox="0 0 24 24"><path d="${t === 'Credencial' ? 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z' : ICONO[t]}"/></svg>`; return `<button type="button" class="${t === S.tab ? 'on' : ''} ${t === 'Credencial' ? 'centro' : ''}" data-tabv="${t}">${t === 'Credencial' ? '<i>' + svg + '</i>' : svg}${t}</button>`; }).join('')}</nav>`;
     // El formulario de pago de la app se muda a esta pantalla.
     tomarForm();
     formPago.hidden = true;
@@ -240,6 +246,7 @@
       catch (x) { alert('No se pudo actualizar.'); b.disabled = false; }
     });
     q('[data-tabv]').forEach(b => b.onclick = () => { S.tab = b.dataset.tabv; S.sub = null; pintar(); });
+    q('[data-atajo]').forEach(b => b.onclick = () => { S.tab = 'Más'; S.sub = b.dataset.atajo; pintar(); });
     q('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub || null; pintar(); });
     q('[data-hijo]').forEach(b => b.onclick = () => { S.hijo = Number(b.dataset.hijo); S.tab = 'Pagos'; pintar(); });
     q('[data-chip]').forEach(b => b.onclick = () => { S.hijo = S.hijos.findIndex(h => h.nombre === b.dataset.chip); pintar(); });

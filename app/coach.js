@@ -137,7 +137,7 @@
   }
 
   const PANTALLAS = {
-    Hoy: () => chips(['Entreno', 'Partido'], S.evento).replace(/data-chip/g, 'data-evento') + selector() +
+    Hoy: () => UI.juego(S.juegos) + chips(['Entreno', 'Partido'], S.evento).replace(/data-chip/g, 'data-evento') + selector() +
       (S.real ? '<button type="button" class="ab" id="coEscanear">Escanear credencial</button><div id="coCamara" hidden><div id="coLector"></div><button type="button" class="ab sec" id="coParar">Cerrar cámara</button></div>'
         : '<button type="button" class="ab" disabled>Escanear credencial (apagado en vista previa)</button>') +
       '<p class="previa" id="coResultado" hidden></p><div id="coLista"></div>',
@@ -175,7 +175,7 @@
     'Más'() {
       const lista = S.anuncios.map(a => fila(esc(a.titulo), esc(a.mensaje), ''));
       const publicar = S.real ? '<h2>Publicar aviso al equipo</h2><div class="ac" style="padding:14px"><label>Título<input id="avTitulo"></label><label>Mensaje<textarea id="avTexto" rows="4"></textarea></label><button type="button" class="ab sec" id="avPublicar">Publicar</button></div>' : '';
-      return '<h2>Avisos</h2>' + caja(lista) + publicar +
+      return UI.apariencia() + '<h2>Avisos</h2>' + caja(lista) + publicar +
         (S.otra ? caja([fila('Cambiar a ' + S.otra.texto.toLowerCase(), '', null, 'data-otra="1"')]) : '') +
         caja([`<a class="af" href="/wehunt/coach_login.html"><span>Portal completo<small>Depth chart, faltas, pólizas, evaluaciones y subir esquemas</small></span><b>›</b></a>`,
           fila(S.real ? 'Cerrar sesión' : 'Salir de la vista previa', '', null, 'data-fin="1"'), ...(S.real ? [fila('Eliminar mi cuenta', '', null, 'data-elim="1"')] : [])]);
@@ -207,7 +207,7 @@
   function pintar() {
     detener();
     const raiz = $('adm');
-    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${S.tab}</b><button type="button" ${S.real ? 'data-recargar>Actualizar' : 'data-fin="1">Salir de la vista'}</button></div></header>
+    raiz.innerHTML = `<header>${UI.cabeza({ saludo: S.tab === 'Hoy' ? 'Hola,' : 'Wolverines', titulo: S.tab === 'Hoy' ? 'Coach' : S.tab, botones: `<button type="button" ${S.real ? 'data-recargar>Actualizar' : 'data-fin="1">Salir de la vista'}</button>` })}</header>
       <section>${S.real ? '' : '<p class="previa">Vista previa de coach (solo lectura)</p>'}${PANTALLAS[S.tab]()}</section>
       <nav>${TABS.map(t => `<button type="button" class="${t === S.tab ? 'on' : ''}" data-tabc="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
     const q = s => raiz.querySelectorAll(s);

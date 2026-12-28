@@ -77,7 +77,9 @@
       const atras = D.jug.filter(j => deuda(j) > 0);
       const entregar = D.ped.filter(p => (p.estado_surtido || 'sin_ordenar') !== 'entregado');
       const sinDocs = D.jug.filter(j => faltan(j).length);
-      return `<div class="dos"><div class="ag"><strong class="mal">${dinero(atras.reduce((s, j) => s + deuda(j), 0))}</strong><span>vencido</span></div><div class="ag"><strong>${D.jug.length}</strong><span>jugadores</span></div></div><h2>Pendiente</h2>` +
+      return UI.heroe({ etiqueta: 'COBRANZA VENCIDA', titulo: dinero(atras.reduce((s, j) => s + deuda(j), 0)), detalle: `${atras.length} de ${D.jug.length} jugadores`, pastilla: 'Ver atrasos', attr: 'data-tab="Cobranza"' }) +
+        '<h2>Accesos</h2>' + UI.mosaicos([['Jugadores', `${D.jug.length} activos`, '#235498', 'equipo', 'data-tab="Jugadores"'], ['Cuentas', `${D.sol.length + D.coach.solicitudes.length} por aprobar`, '#7c3aed', 'cuentas', 'data-ver="Cuentas"'],
+          ['Mandar aviso', 'A los teléfonos', '#be185d', 'aviso', 'data-aviso="1"'], ['Jugadas', 'Crear y editar', '#b45309', 'jugadas', 'href="/jugadas-lista.html?app=1"']]) + '<h2>Pendiente</h2>' +
         caja([
           fila('Pagos atrasados', `${atras.length} jugadores`, null, 'data-tab="Cobranza"'),
           fila('Pedidos por entregar', `${entregar.length}`, null, 'data-tab="Tienda"'),
@@ -116,7 +118,7 @@
     },
 
     'Más'() {
-      return caja(['Temporada 2027', 'Prospectos', 'Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
+      return UI.apariencia() + caja(['Temporada 2027', 'Prospectos', 'Coaches', 'Accesos de jugadoras', 'Avisos', 'Rosters', 'Juegos', 'Bajas', 'Esquemas'].map(t => fila(t, '', null, `data-ver="${t}"`))) +
         '<h2>Ver como</h2>' + caja([fila('Papá o mamá', '', null, 'data-como="papas"'), fila('Jugadora', '', null, 'data-como="jugadora"'), fila('Coach', '', null, 'data-como="coach"')]) +
         caja([fila('Panel completo', 'El de la computadora', null, 'data-panel="jugadores"')]) +
         caja(['<a class="af" href="/jugadas-lista.html?app=1"><span>Jugadas<small>Crear y editar el playbook</small></span><b>›</b></a>', fila('Mandar aviso', 'Notificación a los teléfonos con la app', null, 'data-aviso="1"'), fila('Probar notificaciones', 'Marcador de prueba, solo a tu teléfono', null, 'data-prueba="1"'), ...(yo.jugadores?.length ? [fila('Mis hijos', 'Ver como papá o mamá', null, 'data-familia="1"')] : []), fila('Cerrar sesión', esc(correo), null, 'data-salir="1"'), fila('Eliminar mi cuenta', '', null, 'data-elim="1"')]);
@@ -178,7 +180,8 @@
     const e = actual(), raiz = $('adm');
     const alto = raiz.querySelector('section')?.scrollTop || 0;
     const tab = TABS.includes(pila[0].v) ? pila[0].v : 'Más', titulo = e.titulo || (e.v === 'Ficha' ? 'Jugador' : e.v === 'Cuentas' ? 'Cuentas por aprobar' : e.v);
-    raiz.innerHTML = `<header><img class="marca" src="/app/logo.png" alt="Wolverines"><div><b>${titulo}</b>${pila.length > 1 ? '<button type="button" data-volver>‹ Regresar</button>' : '<button type="button" data-recargar>Actualizar</button>'}</div></header>
+    const inicio = e.v === 'Resumen' && pila.length === 1;
+    raiz.innerHTML = `<header>${UI.cabeza({ saludo: inicio ? 'Hola,' : 'Administración', titulo: inicio ? 'Wolverines' : titulo, botones: pila.length > 1 ? '<button type="button" data-volver>‹ Regresar</button>' : '<button type="button" data-recargar>Actualizar</button>' })}</header>
       <section>${VISTAS[e.v](e)}</section>
       <nav>${TABS.map(t => `<button type="button" class="${t === tab ? 'on' : ''}" data-tab="${t}"><svg viewBox="0 0 24 24"><path d="${ICONO[t]}"/></svg>${t}</button>`).join('')}</nav>`;
 
