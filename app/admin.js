@@ -110,7 +110,7 @@
     Tienda(e) {
       e.modo = e.modo || 'Por entregar';
       const lista = D.ped.filter(p => ((p.estado_surtido || 'sin_ordenar') === 'entregado') === (e.modo === 'Entregados')).slice(0, 80);
-      return chips(['Por entregar', 'Entregados'], e.modo) + (lista.map(p => {
+      return '<a class="boton" style="margin-bottom:12px" href="/tienda.html?app=1">Comprar en la tienda</a>' + chips(['Por entregar', 'Entregados'], e.modo) + (lista.map(p => {
         const surtido = p.estado_surtido || 'sin_ordenar';
         return `<div class="ac"><div class="af"><span>${esc(p.jugador_nombre || '—')}<small>${(p.items || []).map(i => esc(`${i.cantidad}× ${i.producto} · ${i.talla}`)).join('<br>')}</small></span><b>${dinero(p.total || 0)}<small class="${p.estado === 'pagado' ? 'bien' : 'mal'}">${p.estado === 'pagado' ? 'Pagado' : p.estado === 'abono' ? 'Abonado' : 'Por pagar'}</small></b></div>` +
           (surtido === 'entregado' ? '' : `<button type="button" class="ab sec" data-surtir="${p.id}">Marcar como ${surtido === 'ordenado' ? 'entregado' : 'ordenado'}</button>`) + '</div>';
